@@ -1,0 +1,115 @@
+import SwiftUI
+import SwiftData
+
+struct AccountsView: View {
+    @Query(sort: \Account.createdAt) private var accounts: [Account]
+    @State private var showingNewAccount = false
+    @State private var newPotForAccount: Account?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if accounts.isEmpty {
+                    ContentUnavailableView(
+                        "No accounts",
+                        systemImage: "creditcard",
+                        description: Text("Add your bank account to get started.")
+                    )
+                } else {
+                    List {
+                        ForEach(accounts) { account in
+                            Section {
+                                accountCard(account)
+                                ForEach(account.pots) { pot in
+                                    potRow(pot)
+                                }
+                                unallocatedRow(account)
+                                Button {
+                                    newPotForAccount = account
+                                } label: {
+                                    Label("New pot", systemImage: "plus.circle")
+                                }
+                            } header: {
+                                Text(account.name)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Accounts")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showingNewAccount = true
+                    } label: {
+                        Label("New account", systemImage: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $showingNewAccount) {
+                AccountEditorView()
+            }
+            .sheet(item: $newPotForAccount) { account in
+                PotEditorView(account: account)
+            }
+        }
+    }
+
+    private func accountCard(_ account: Account) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: account.icon)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color(hex: account.colorHex))
+                    .frame(width: 36, height: 36)
+                    .background(Color(hex: account.colorHex).opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(account.bankName.isEmpty ? account.name : account.bankName)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Text(account.name).font(.subheadline.weight(.semibold))
+                }
+                Spacer()
+                Text(Money.format(account.balance))
+                    .font(.headline)
+                    .monospacedDigit()
+            }
+            HStack(spacing: 12) {
+                Label("\(account.pots.count) pots", systemImage: "tray.full.fill")
+                Spacer()
+                Text("Unallocated \(Money.format(account.unallocated))")
+                    .foregroundStyle(.secondary)
+            }
+            .font(.caption)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func potRow(_ pot: Pot) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: pot.icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(pot.themeColor)
+                .frame(width: 30, height: 30)
+                .background(pot.themeColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+            Text(pot.name).font(.subheadline)
+            Spacer()
+            ProgressRing(progress: pot.targetProgress, color: pot.themeColor, lineWidth: 5)
+                .frame(width: 26, height: 26)
+            Text(Money.format(pot.currentAmount))
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+        }
+    }
+
+    private func unallocatedRow(_ account: Account) -> some View {
+        HStack {
+            Text("Unallocated").foregroundStyle(.secondary)
+            Spacer()
+            Text(Money.format(account.unallocated))
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+    }
+}
