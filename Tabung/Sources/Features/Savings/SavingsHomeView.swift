@@ -6,6 +6,7 @@ import SwiftData
 struct SavingsHomeView: View {
     @Query(sort: \Account.createdAt) private var accounts: [Account]
     @State private var activeEntry: EntryKind?
+    @State private var entryAccountID: UUID?
 
     private var totalSaved: Decimal {
         accounts.reduce(Decimal.zero) { $0 + $1.totalInPots }
@@ -52,7 +53,7 @@ struct SavingsHomeView: View {
                 }
             }
             .sheet(item: $activeEntry) { kind in
-                TransactionEntryView(kind: kind)
+                TransactionEntryView(kind: kind, preselectedAccountID: entryAccountID)
             }
         }
     }
@@ -61,6 +62,7 @@ struct SavingsHomeView: View {
         Menu {
             ForEach(EntryKind.allCases) { kind in
                 Button {
+                    entryAccountID = nil
                     activeEntry = kind
                 } label: {
                     Label(kind.title, systemImage: kind.symbol)
@@ -107,20 +109,26 @@ struct SavingsHomeView: View {
     }
 
     private func unallocatedRow(for account: Account) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "circle.dashed")
-                .foregroundStyle(.secondary)
-                .frame(width: 42, height: 42)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Unallocated").font(.subheadline.weight(.semibold))
-                Text("Available to spend").font(.caption).foregroundStyle(.secondary)
+        Button {
+            entryAccountID = account.id
+            activeEntry = .addUnallocated
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "circle.dashed")
+                    .foregroundStyle(.secondary)
+                    .frame(width: 42, height: 42)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Unallocated").font(.subheadline.weight(.semibold))
+                    Text("Available to spend").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(Money.format(account.unallocated))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
             }
-            Spacer()
-            Text(Money.format(account.unallocated))
-                .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+            .padding(.vertical, 3)
         }
-        .padding(.vertical, 3)
+        .buttonStyle(.plain)
     }
 }

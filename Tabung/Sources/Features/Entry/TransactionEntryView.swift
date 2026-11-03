@@ -6,8 +6,16 @@ import SwiftData
 /// For "Add Money" the user types the deposit amount and then splits it
 /// across pots — e.g. RM800 → Car RM400, House RM400. Anything not
 /// assigned stays in Unallocated.
+/// "Add to Unallocated" skips the splitter entirely and sends the whole
+/// deposit straight to Unallocated.
 struct TransactionEntryView: View {
     let kind: EntryKind
+    private let preselectedAccountID: UUID?
+
+    init(kind: EntryKind, preselectedAccountID: UUID? = nil) {
+        self.kind = kind
+        self.preselectedAccountID = preselectedAccountID
+    }
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -129,6 +137,8 @@ struct TransactionEntryView: View {
         switch kind {
         case .addMoney:
             return remainder.map { $0 >= 0 } ?? false
+        case .addUnallocated:
+            return true
         case .spend:
             return true
         case .takeFromPot:
@@ -150,7 +160,7 @@ struct TransactionEntryView: View {
     // MARK: - Actions
 
     private func setDefaults() {
-        if selectedAccountID == nil { selectedAccountID = accounts.first?.id }
+        if selectedAccountID == nil { selectedAccountID = preselectedAccountID ?? accounts.first?.id }
         if selectedPotID == nil, !currentAccountPots.isEmpty {
             selectedPotID = currentAccountPots.first?.id
         }

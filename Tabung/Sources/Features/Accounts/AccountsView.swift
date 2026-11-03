@@ -5,6 +5,8 @@ struct AccountsView: View {
     @Query(sort: \Account.createdAt) private var accounts: [Account]
     @State private var showingNewAccount = false
     @State private var newPotForAccount: Account?
+    @State private var activeEntry: EntryKind?
+    @State private var entryAccountID: UUID?
 
     var body: some View {
         NavigationStack {
@@ -51,6 +53,9 @@ struct AccountsView: View {
             }
             .sheet(item: $newPotForAccount) { account in
                 PotEditorView(account: account)
+            }
+            .sheet(item: $activeEntry) { kind in
+                TransactionEntryView(kind: kind, preselectedAccountID: entryAccountID)
             }
         }
     }
@@ -103,13 +108,19 @@ struct AccountsView: View {
     }
 
     private func unallocatedRow(_ account: Account) -> some View {
-        HStack {
-            Text("Unallocated").foregroundStyle(.secondary)
-            Spacer()
-            Text(Money.format(account.unallocated))
-                .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+        Button {
+            entryAccountID = account.id
+            activeEntry = .addUnallocated
+        } label: {
+            HStack {
+                Text("Unallocated").foregroundStyle(.secondary)
+                Spacer()
+                Text(Money.format(account.unallocated))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
         }
+        .buttonStyle(.plain)
     }
 }
