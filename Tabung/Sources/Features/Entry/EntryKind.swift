@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The four kinds of money movement the app can record.
+/// The five kinds of money movement the app can record.
 enum EntryKind: String, CaseIterable, Identifiable {
     case addMoney
+    case addUnallocated
     case spend
     case takeFromPot
     case moveToPot
@@ -12,6 +13,7 @@ enum EntryKind: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .addMoney: "Add Money"
+        case .addUnallocated: "Add to Unallocated"
         case .spend: "Spend"
         case .takeFromPot: "Move Out of Pot"
         case .moveToPot: "Move Into Pot"
@@ -21,6 +23,7 @@ enum EntryKind: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .addMoney: "plus.circle.fill"
+        case .addUnallocated: "circle.dashed"
         case .spend: "cart.fill"
         case .takeFromPot: "arrow.left.circle.fill"
         case .moveToPot: "arrow.right.circle.fill"
@@ -29,7 +32,7 @@ enum EntryKind: String, CaseIterable, Identifiable {
 
     var transactionKind: TransactionKind {
         switch self {
-        case .addMoney: .addMoney
+        case .addMoney, .addUnallocated: .addMoney
         case .spend: .spend
         case .takeFromPot: .takeFromPot
         case .moveToPot: .moveToPot
