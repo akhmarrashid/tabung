@@ -93,8 +93,6 @@ struct SettingsView: View {
     }
 
     private func reset() {
-        try? context.delete(model: Account.self)
-        SeedData.insert(into: context)
-        try? context.save()
+        try? SeedData.reset(context)
     }
 }
