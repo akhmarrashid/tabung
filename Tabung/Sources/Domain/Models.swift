@@ -47,3 +47,43 @@ struct AllocationItem: Sendable {
     let potId: UUID
     let amount: Decimal
 }
+
+// MARK: - Balance violations
+//
+// A bucket (a pot, or Unallocated) that has gone below zero. Used to refuse
+// edits / deletions of past transactions that would break the books.
+enum BalanceViolation: Equatable, Sendable {
+    case pot(id: UUID, balance: Decimal)
+    case unallocated(balance: Decimal)
+}
+
+// MARK: - "What if" copies of an account
+
+extension AccountSnapshot {
+    /// The same account as if the given transaction had never happened.
+    func removing(transactionID: UUID) -> AccountSnapshot {
+        AccountSnapshot(
+            id: id,
+            initialBalance: initialBalance,
+            pots: pots,
+            transactions: transactions.filter { $0.id != transactionID }
+        )
+    }
+
+    /// The same account with the transaction of the same `id` swapped for
+    /// `transaction`. If no transaction has that id, it is appended instead.
+    func replacing(_ transaction: TransactionSnapshot) -> AccountSnapshot {
+        var updated = transactions
+        if let index = updated.firstIndex(where: { $0.id == transaction.id }) {
+            updated[index] = transaction
+        } else {
+            updated.append(transaction)
+        }
+        return AccountSnapshot(
+            id: id,
+            initialBalance: initialBalance,
+            pots: pots,
+            transactions: updated
+        )
+    }
+}

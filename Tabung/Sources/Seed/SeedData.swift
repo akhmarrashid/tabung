@@ -4,6 +4,30 @@ import SwiftData
 /// Demo data shown on first launch so the app is immediately explorable.
 /// Mirrors the classic "one account, two pots (Car & House)" scenario.
 enum SeedData {
+    /// Wipes every account, pot, transaction and allocation, then inserts
+    /// the demo data again.
+    ///
+    /// Objects are deleted one by one on purpose: the batch
+    /// `context.delete(model:)` fails on these relationships ("mandatory OTO
+    /// nullify inverse on Allocation/transaction"), which used to be swallowed
+    /// and left every reset stacking a second copy of the demo data.
+    /// Deleting every type (not just accounts) also cleans up any copies
+    /// left behind by that old bug.
+    static func reset(_ context: ModelContext) throws {
+        try deleteAll(Allocation.self, in: context)
+        try deleteAll(Transaction.self, in: context)
+        try deleteAll(Pot.self, in: context)
+        try deleteAll(Account.self, in: context)
+        insert(into: context)
+        try context.save()
+    }
+
+    private static func deleteAll<T: PersistentModel>(_ type: T.Type, in context: ModelContext) throws {
+        for object in try context.fetch(FetchDescriptor<T>()) {
+            context.delete(object)
+        }
+    }
+
     static func insert(into context: ModelContext) {
         let account = Account(
             name: "Savings Account",
