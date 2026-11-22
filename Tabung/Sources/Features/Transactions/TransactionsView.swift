@@ -1,8 +1,15 @@
 import SwiftUI
 import SwiftData
 
+/// Every transaction, newest first, grouped by day.
+/// Tap a row to edit it; swipe left to edit or delete.
 struct TransactionsView: View {
+    @Environment(\.modelContext) private var context
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
+
+    @State private var editingTransaction: Transaction?
+    @State private var pendingDelete: Transaction?
+    @State private var deleteError: String?
 
     private var sections: [DaySection] {
         var groups: [Date: [Transaction]] = [:]
@@ -29,7 +36,7 @@ struct TransactionsView: View {
                         ForEach(sections) { section in
                             Section {
                                 ForEach(section.items) { transaction in
-                                    TransactionRow(transaction: transaction)
+                                    row(for: transaction)
                                 }
                             } header: {
                                 Text(section.title)
@@ -39,7 +46,75 @@ struct TransactionsView: View {
                 }
             }
             .navigationTitle("Transactions")
+            .sheet(item: $editingTransaction) { transaction in
+                TransactionEntryView(editing: transaction)
+            }
+            .confirmationDialog(
+                "Delete this transaction?",
+                isPresented: pendingDeleteBinding,
+                titleVisibility: .visible,
+                presenting: pendingDelete
+            ) { transaction in
+                Button("Delete", role: .destructive) { delete(transaction) }
+                Button("Cancel", role: .cancel) {}
+            } message: { transaction in
+                Text("\(transaction.note.isEmpty ? "This transaction" : transaction.note) · \(Money.format(transaction.amount)). Pot and account balances will be recalculated.")
+            }
+            .alert("Can't delete", isPresented: deleteErrorBinding) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(deleteError ?? "")
+            }
         }
+    }
+
+    private func row(for transaction: Transaction) -> some View {
+        Button {
+            editingTransaction = transaction
+        } label: {
+            TransactionRow(transaction: transaction)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // No `role: .destructive` here: that removes the row straight away,
+        // before the user has confirmed (or the deletion has been refused).
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button {
+                pendingDelete = transaction
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            .tint(.red)
+
+            Button {
+                editingTransaction = transaction
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            .tint(.blue)
+        }
+    }
+
+    private func delete(_ transaction: Transaction) {
+        do {
+            try TransactionEditing.delete(transaction, in: context)
+        } catch {
+            deleteError = error.localizedDescription
+        }
+    }
+
+    private var pendingDeleteBinding: Binding<Bool> {
+        Binding(
+            get: { pendingDelete != nil },
+            set: { if !$0 { pendingDelete = nil } }
+        )
+    }
+
+    private var deleteErrorBinding: Binding<Bool> {
+        Binding(
+            get: { deleteError != nil },
+            set: { if !$0 { deleteError = nil } }
+        )
     }
 }
 

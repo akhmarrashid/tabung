@@ -8,13 +8,25 @@ import SwiftData
 /// assigned stays in Unallocated.
 /// "Add to Unallocated" skips the splitter entirely and sends the whole
 /// deposit straight to Unallocated.
+///
+/// The same form edits an existing transaction (`init(editing:)`): fields
+/// are pre-filled, the account is locked, and saving goes through
+/// `TransactionEditing`, which refuses changes that would break a balance.
 struct TransactionEntryView: View {
     let kind: EntryKind
     private let preselectedAccountID: UUID?
+    private let editing: Transaction?
 
     init(kind: EntryKind, preselectedAccountID: UUID? = nil) {
         self.kind = kind
         self.preselectedAccountID = preselectedAccountID
+        self.editing = nil
+    }
+
+    init(editing transaction: Transaction) {
+        self.kind = EntryKind(transaction: transaction)
+        self.preselectedAccountID = transaction.account?.id
+        self.editing = transaction
     }
 
     @Environment(\.modelContext) private var context
@@ -28,7 +40,12 @@ struct TransactionEntryView: View {
     @State private var selectedAccountID: UUID?
     @State private var selectedPotID: UUID?
     @State private var splitTexts: [UUID: String] = [:]
+    @State private var alertTitle = "Can't save"
     @State private var alertMessage: String?
+    @State private var didPrefill = false
+    @State private var showingDeleteConfirmation = false
+
+    private var isEditing: Bool { editing != nil }
 
     var body: some View {
         NavigationStack {
@@ -52,6 +69,7 @@ struct TransactionEntryView: View {
                             Text(account.name).tag(account.id as UUID?)
                         }
                     }
+                    .disabled(isEditing)
                     if kind.needsPot {
                         Picker(kind == .takeFromPot ? "From pot" : "To pot", selection: $selectedPotID) {
                             ForEach(currentAccountPots) { pot in
@@ -78,8 +96,19 @@ struct TransactionEntryView: View {
                         }
                     }
                 }
+
+                if isEditing {
+                    Section {
+                        Button("Delete Transaction", role: .destructive) {
+                            showingDeleteConfirmation = true
+                        }
+                        .frame(maxWidth: .infinity)
+                    } footer: {
+                        Text("To change the type or account, delete this and add a new one.")
+                    }
+                }
             }
-            .navigationTitle(kind.title)
+            .navigationTitle(isEditing ? kind.editTitle : kind.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -90,7 +119,17 @@ struct TransactionEntryView: View {
                         .disabled(!canSave)
                 }
             }
-            .alert("Can't save", isPresented: alertBinding) {
+            .confirmationDialog(
+                "Delete this transaction?",
+                isPresented: $showingDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) { deleteEditing() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Pot and account balances will be recalculated.")
+            }
+            .alert(alertTitle, isPresented: alertBinding) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(alertMessage ?? "")
@@ -134,12 +173,19 @@ struct TransactionEntryView: View {
 
     private var canSave: Bool {
         guard let amount = parsedAmount, amount > 0 else { return false }
+        // When editing, the current balances still include the original
+        // transaction, so the live checks below would double-count it.
+        // `TransactionEditing` validates the edit properly on save.
+        if isEditing {
+            return kind.allocatesToPots ? (remainder.map { $0 >= 0 } ?? false) : true
+        }
         switch kind {
         case .addMoney:
             return remainder.map { $0 >= 0 } ?? false
         case .addUnallocated:
             return true
         case .spend:
+            guard let account = currentAccount, amount <= account.unallocated else { return false }
             return true
         case .takeFromPot:
             guard let pot = currentPot, amount <= pot.currentAmount else { return false }
@@ -160,12 +206,28 @@ struct TransactionEntryView: View {
     // MARK: - Actions
 
     private func setDefaults() {
+        prefillFromEditing()
         if selectedAccountID == nil { selectedAccountID = preselectedAccountID ?? accounts.first?.id }
         if selectedPotID == nil, !currentAccountPots.isEmpty {
             selectedPotID = currentAccountPots.first?.id
         }
         for pot in currentAccountPots where splitTexts[pot.id] == nil {
             splitTexts[pot.id] = ""
+        }
+    }
+
+    /// Copies the transaction being edited into the form, once.
+    private func prefillFromEditing() {
+        guard let editing, !didPrefill else { return }
+        didPrefill = true
+        amountText = Money.plain(editing.amount)
+        date = editing.date
+        note = editing.note
+        selectedAccountID = editing.account?.id
+        selectedPotID = editing.relatedPot?.id
+        for allocation in editing.allocations {
+            guard let pot = allocation.pot else { continue }
+            splitTexts[pot.id] = Money.plain(allocation.amount)
         }
     }
 
@@ -223,7 +285,16 @@ struct TransactionEntryView: View {
 
     private func save() {
         guard let amount = parsedAmount, amount > 0 else { return }
+        if let editing {
+            saveEdit(editing, amount: amount)
+            return
+        }
         guard let account = currentAccount else { return }
+
+        if kind == .spend, amount > account.unallocated {
+            alertMessage = "There's only \(Money.format(account.unallocated)) unallocated to spend."
+            return
+        }
 
         if kind.needsPot {
             guard let pot = currentPot else { return }
@@ -257,5 +328,38 @@ struct TransactionEntryView: View {
         context.insert(transaction)
         try? context.save()
         dismiss()
+    }
+
+    private func saveEdit(_ transaction: Transaction, amount: Decimal) {
+        let splits: [(pot: Pot, amount: Decimal)] = currentAccountPots.compactMap { pot in
+            guard let potAmount = splitAmount(for: pot), potAmount > 0 else { return nil }
+            return (pot, potAmount)
+        }
+        do {
+            try TransactionEditing.update(
+                transaction,
+                amount: amount,
+                date: date,
+                note: note,
+                pot: kind.needsPot ? currentPot : nil,
+                allocations: kind.allocatesToPots ? splits : [],
+                in: context
+            )
+            dismiss()
+        } catch {
+            alertTitle = "Can't save"
+            alertMessage = error.localizedDescription
+        }
+    }
+
+    private func deleteEditing() {
+        guard let editing else { return }
+        do {
+            try TransactionEditing.delete(editing, in: context)
+            dismiss()
+        } catch {
+            alertTitle = "Can't delete"
+            alertMessage = error.localizedDescription
+        }
     }
 }

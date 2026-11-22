@@ -10,6 +10,28 @@ enum EntryKind: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The form used to edit an existing transaction. Deposits always open
+    /// in the split allocator, so a deposit with no split can still be
+    /// assigned to pots later.
+    init(transaction: Transaction) {
+        switch transaction.kind {
+        case .addMoney: self = .addMoney
+        case .spend: self = .spend
+        case .takeFromPot: self = .takeFromPot
+        case .moveToPot: self = .moveToPot
+        }
+    }
+
+    /// Navigation title when editing an existing transaction.
+    var editTitle: String {
+        switch self {
+        case .addMoney, .addUnallocated: "Edit Deposit"
+        case .spend: "Edit Spending"
+        case .takeFromPot: "Edit Move Out of Pot"
+        case .moveToPot: "Edit Move Into Pot"
+        }
+    }
+
     var title: String {
         switch self {
         case .addMoney: "Add Money"

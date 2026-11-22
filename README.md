@@ -46,7 +46,7 @@ xcodegen generate
 
 # 2. Build for the simulator
 xcodebuild -project Tabung.xcodeproj -scheme Tabung \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
 # or simply open in Xcode and hit Run
 open Tabung.xcodeproj
@@ -75,5 +75,5 @@ swift scripts/GenerateIcon.swift
 
 - Home Screen widget with pot progress
 - iCloud sync (CloudKit)
-- Editing / deleting transactions and pots
+- Editing / deleting pots (transactions can already be edited and deleted)
 - Android port (the Domain layer is already framework-free)

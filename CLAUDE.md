@@ -10,7 +10,11 @@ xcodegen generate
 
 # Build for simulator
 xcodebuild -project Tabung.xcodeproj -scheme Tabung \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
+
+# Run unit tests (TabungTests: domain math + TransactionEditing)
+xcodebuild test -project Tabung.xcodeproj -scheme Tabung \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
 # Open in Xcode
 open Tabung.xcodeproj
@@ -32,13 +36,15 @@ The codebase has a strict two-layer split:
 
 **Domain layer** (`Sources/Domain/`) — pure Swift, no frameworks:
 - `Models.swift`: Value-type snapshots (`AccountSnapshot`, `PotSnapshot`, `TransactionSnapshot`, `AllocationItem`) used exclusively by the calculator. No SwiftData or SwiftUI imports.
-- `MoneyCalculator.swift`: All balance math. Four static functions: `potBalance`, `accountBalance`, `unallocatedBalance`, `totalAllocated`. This is intentionally portable for a future Android/KMP port.
+- `MoneyCalculator.swift`: All balance math: `potBalance`, `accountBalance`, `unallocatedBalance`, `totalAllocated`, plus `violations` / `newViolations` for checking edits. This is intentionally portable for a future Android/KMP port.
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:
 - `Account`, `Pot`, `Transaction`, `Allocation` are the persisted entities.
 - `Snapshots.swift` bridges them: each `@Model` has a `.snapshot` computed property that maps to the value types, and convenience properties (`balance`, `unallocated`, `totalInPots`) that call `MoneyCalculator` via the snapshot.
 
 **Key invariant:** Pot balances are never stored — they are always recomputed from transaction history. Never write a "set balance" operation; always add a transaction.
+
+**Editing history:** Edits and deletions of past transactions go through `Sources/Models/TransactionEditing.swift`. It tries the change on an `AccountSnapshot` copy first and refuses it if `MoneyCalculator.newViolations` reports a pot or Unallocated pushed below zero (or made more negative). Don't mutate or delete `Transaction`s directly from views.
 
 ## Money Model
 

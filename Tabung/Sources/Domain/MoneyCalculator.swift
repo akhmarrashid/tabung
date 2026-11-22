@@ -54,4 +54,38 @@ enum MoneyCalculator {
     static func unallocatedBalance(_ account: AccountSnapshot) -> Decimal {
         accountBalance(account) - totalAllocated(account)
     }
+
+    /// Every bucket (pot or Unallocated) whose final balance is below zero.
+    static func violations(_ account: AccountSnapshot) -> [BalanceViolation] {
+        var result: [BalanceViolation] = account.pots.compactMap { pot in
+            let balance = potBalance(potId: pot.id, transactions: account.transactions)
+            return balance < 0 ? .pot(id: pot.id, balance: balance) : nil
+        }
+        let unallocated = unallocatedBalance(account)
+        if unallocated < 0 {
+            result.append(.unallocated(balance: unallocated))
+        }
+        return result
+    }
+
+    /// Violations a change *causes*: buckets that are below zero in `after`
+    /// and were either fine in `before`, or are now even further below zero.
+    ///
+    /// Comparing against `before` means a bucket that was already negative
+    /// doesn't block unrelated edits — only changes that make things worse.
+    static func newViolations(from before: AccountSnapshot, to after: AccountSnapshot) -> [BalanceViolation] {
+        violations(after).filter { violation in
+            switch violation {
+            case let .pot(id, balance):
+                return balance < potBalance(potId: id, transactions: before.transactions).cappedAtZero
+            case let .unallocated(balance):
+                return balance < unallocatedBalance(before).cappedAtZero
+            }
+        }
+    }
+}
+
+private extension Decimal {
+    /// `min(self, 0)`: a non-negative balance counts as "fine", i.e. zero.
+    var cappedAtZero: Decimal { self < 0 ? self : 0 }
 }
