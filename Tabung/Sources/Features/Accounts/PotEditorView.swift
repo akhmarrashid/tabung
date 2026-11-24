@@ -2,8 +2,13 @@ import SwiftUI
 import SwiftData
 import UIKit
 
+/// Creates a new pot in `account`, or edits `pot` when one is given.
+///
+/// Only presentation fields (name, target, icon, colour) are editable here —
+/// a pot's balance always comes from transaction history.
 struct PotEditorView: View {
     let account: Account
+    let pot: Pot?
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -12,6 +17,17 @@ struct PotEditorView: View {
     @State private var targetText = ""
     @State private var icon = "star.fill"
     @State private var colorHex = "#FF9500"
+
+    init(account: Account, pot: Pot? = nil) {
+        self.account = account
+        self.pot = pot
+        if let pot {
+            _name = State(initialValue: pot.name)
+            _targetText = State(initialValue: pot.targetAmount > 0 ? Money.plain(pot.targetAmount) : "")
+            _icon = State(initialValue: pot.icon)
+            _colorHex = State(initialValue: pot.colorHex)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -34,7 +50,7 @@ struct PotEditorView: View {
                     colorPicker
                 }
             }
-            .navigationTitle("New Pot")
+            .navigationTitle(pot == nil ? "New Pot" : "Edit Pot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -97,14 +113,23 @@ struct PotEditorView: View {
     }
 
     private func save() {
-        let pot = Pot(
-            name: name.trimmingCharacters(in: .whitespaces),
-            targetAmount: Money.parse(targetText) ?? 0,
-            icon: icon,
-            colorHex: colorHex
-        )
-        pot.account = account
-        context.insert(pot)
+        let trimmedName = name.trimmingCharacters(in: .whitespaces)
+        let target = max(Money.parse(targetText) ?? 0, 0)
+        if let pot {
+            pot.name = trimmedName
+            pot.targetAmount = target
+            pot.icon = icon
+            pot.colorHex = colorHex
+        } else {
+            let newPot = Pot(
+                name: trimmedName,
+                targetAmount: target,
+                icon: icon,
+                colorHex: colorHex
+            )
+            newPot.account = account
+            context.insert(newPot)
+        }
         try? context.save()
         dismiss()
     }

@@ -5,6 +5,7 @@ struct AccountsView: View {
     @Query(sort: \Account.createdAt) private var accounts: [Account]
     @State private var showingNewAccount = false
     @State private var newPotForAccount: Account?
+    @State private var editingPot: Pot?
     @State private var activeEntry: EntryKind?
     @State private var entryAccountID: UUID?
 
@@ -54,6 +55,11 @@ struct AccountsView: View {
             .sheet(item: $newPotForAccount) { account in
                 PotEditorView(account: account)
             }
+            .sheet(item: $editingPot) { pot in
+                if let account = pot.account {
+                    PotEditorView(account: account, pot: pot)
+                }
+            }
             .sheet(item: $activeEntry) { kind in
                 TransactionEntryView(kind: kind, preselectedAccountID: entryAccountID)
             }
@@ -91,6 +97,16 @@ struct AccountsView: View {
     }
 
     private func potRow(_ pot: Pot) -> some View {
+        Button {
+            editingPot = pot
+        } label: {
+            potRowContent(pot)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func potRowContent(_ pot: Pot) -> some View {
         HStack(spacing: 12) {
             Image(systemName: pot.icon)
                 .font(.system(size: 14, weight: .semibold))
