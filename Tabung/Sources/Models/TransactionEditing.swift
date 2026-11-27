@@ -102,6 +102,17 @@ enum TransactionEditing {
         account: Account,
         action: String
     ) throws {
+        // A deleted pot must stay at zero, or its money would be hidden.
+        let refilled = account.pots.filter { pot in
+            pot.isArchived && MoneyCalculator.potBalance(potId: pot.id, transactions: after.transactions) != 0
+        }
+        if !refilled.isEmpty {
+            let names = ListFormatter.localizedString(byJoining: refilled.map(\.name))
+            throw TransactionEditError(
+                message: "\(action) would change the balance of \(names), which has been deleted."
+            )
+        }
+
         let problems = MoneyCalculator.newViolations(from: before, to: after)
         guard !problems.isEmpty else { return }
 

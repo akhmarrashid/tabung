@@ -23,7 +23,7 @@ struct AccountsView: View {
                         ForEach(accounts) { account in
                             Section {
                                 accountCard(account)
-                                ForEach(account.pots) { pot in
+                                ForEach(account.activePots) { pot in
                                     potRow(pot)
                                 }
                                 unallocatedRow(account)
@@ -86,7 +86,7 @@ struct AccountsView: View {
                     .monospacedDigit()
             }
             HStack(spacing: 12) {
-                Label("\(account.pots.count) pots", systemImage: "tray.full.fill")
+                Label("\(account.activePots.count) pots", systemImage: "tray.full.fill")
                 Spacer()
                 Text("Unallocated \(Money.format(account.unallocated))")
                     .foregroundStyle(.secondary)

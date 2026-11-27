@@ -73,7 +73,7 @@ struct TransactionEntryView: View {
                     if kind.needsPot {
                         Picker(kind == .takeFromPot ? "From pot" : "To pot", selection: $selectedPotID) {
                             ForEach(currentAccountPots) { pot in
-                                Text(pot.name).tag(pot.id as UUID?)
+                                Text(potLabel(pot)).tag(pot.id as UUID?)
                             }
                         }
                     }
@@ -146,9 +146,22 @@ struct TransactionEntryView: View {
         return accounts.first { $0.id == selectedAccountID } ?? accounts.first
     }
 
+    /// Active pots, plus any deleted pot the transaction being edited
+    /// already uses, so its existing split or pot still shows up.
     private var currentAccountPots: [Pot] {
         guard let account = currentAccount else { return [] }
-        return account.pots.sorted { $0.createdAt < $1.createdAt }
+        return account.pots
+            .filter { !$0.isArchived || isUsedByEditing($0) }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    private func isUsedByEditing(_ pot: Pot) -> Bool {
+        guard let editing else { return false }
+        return editing.relatedPot?.id == pot.id || editing.allocations.contains { $0.pot?.id == pot.id }
+    }
+
+    private func potLabel(_ pot: Pot) -> String {
+        pot.isArchived ? "\(pot.name) (deleted)" : pot.name
     }
 
     private var currentPot: Pot? {
@@ -243,7 +256,7 @@ struct TransactionEntryView: View {
                 .foregroundStyle(pot.themeColor)
                 .frame(width: 30, height: 30)
                 .background(pot.themeColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
-            Text(pot.name)
+            Text(potLabel(pot))
             Spacer()
             TextField("0.00", text: binding(for: pot))
                 .keyboardType(.decimalPad)
@@ -275,8 +288,9 @@ struct TransactionEntryView: View {
 
     private func applyEvenSplit() {
         guard let amount = parsedAmount, amount > 0 else { return }
-        let values = Money.evenSplit(amount, across: currentAccountPots.count)
-        for (index, pot) in currentAccountPots.enumerated() {
+        let pots = currentAccountPots.filter { !$0.isArchived }
+        let values = Money.evenSplit(amount, across: pots.count)
+        for (index, pot) in pots.enumerated() {
             if index < values.count {
                 splitTexts[pot.id] = Money.plain(values[index])
             }
