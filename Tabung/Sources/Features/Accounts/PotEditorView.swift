@@ -17,6 +17,8 @@ struct PotEditorView: View {
     @State private var targetText = ""
     @State private var icon = "star.fill"
     @State private var colorHex = "#FF9500"
+    @State private var showingDeleteConfirmation = false
+    @State private var deleteError: String?
 
     init(account: Account, pot: Pot? = nil) {
         self.account = account
@@ -49,6 +51,14 @@ struct PotEditorView: View {
                 Section("Colour") {
                     colorPicker
                 }
+                if pot != nil {
+                    Section {
+                        Button("Delete Pot", role: .destructive) {
+                            showingDeleteConfirmation = true
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
             }
             .navigationTitle(pot == nil ? "New Pot" : "Edit Pot")
             .navigationBarTitleDisplayMode(.inline)
@@ -60,6 +70,21 @@ struct PotEditorView: View {
                     Button("Save") { save() }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+            }
+            .confirmationDialog(
+                "Delete \(pot?.name ?? "this pot")?",
+                isPresented: $showingDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) { deletePot() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(deleteMessage)
+            }
+            .alert("Can't delete", isPresented: deleteErrorBinding) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(deleteError ?? "")
             }
         }
     }
@@ -109,6 +134,29 @@ struct PotEditorView: View {
                 }
             }
             .padding(.vertical, 4)
+        }
+    }
+
+    private var deleteMessage: String {
+        let balance = pot?.currentAmount ?? 0
+        guard balance > 0 else { return "Past transactions will keep showing this pot's name." }
+        return "\(Money.format(balance)) will move back to Unallocated. Past transactions will keep showing this pot's name."
+    }
+
+    private var deleteErrorBinding: Binding<Bool> {
+        Binding(
+            get: { deleteError != nil },
+            set: { if !$0 { deleteError = nil } }
+        )
+    }
+
+    private func deletePot() {
+        guard let pot else { return }
+        do {
+            try PotDeletion.delete(pot, in: context)
+            dismiss()
+        } catch {
+            deleteError = error.localizedDescription
         }
     }
 

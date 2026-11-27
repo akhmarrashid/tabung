@@ -13,7 +13,7 @@ struct SavingsHomeView: View {
     }
 
     private var totalTarget: Decimal {
-        accounts.flatMap(\.pots).reduce(Decimal.zero) { $0 + $1.targetAmount }
+        accounts.flatMap(\.activePots).reduce(Decimal.zero) { $0 + $1.targetAmount }
     }
 
     private var heroProgress: Double {
@@ -35,7 +35,7 @@ struct SavingsHomeView: View {
                         heroSection
                         ForEach(accounts) { account in
                             Section {
-                                ForEach(account.pots) { pot in
+                                ForEach(account.activePots) { pot in
                                     PotRow(pot: pot)
                                 }
                                 unallocatedRow(for: account)

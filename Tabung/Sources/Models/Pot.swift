@@ -14,6 +14,10 @@ final class Pot {
     var colorHex: String
     var createdAt: Date
 
+    /// A deleted pot that still has history. It's hidden from the UI but kept
+    /// so past transactions can still name it. Always holds RM 0.00.
+    var isArchived: Bool = false
+
     var account: Account?
 
     @Relationship(deleteRule: .cascade, inverse: \Allocation.pot)
