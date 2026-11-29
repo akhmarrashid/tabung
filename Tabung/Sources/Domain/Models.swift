@@ -70,6 +70,16 @@ extension AccountSnapshot {
         )
     }
 
+    /// The same account as if it had started with `initialBalance`.
+    func withInitialBalance(_ initialBalance: Decimal) -> AccountSnapshot {
+        AccountSnapshot(
+            id: id,
+            initialBalance: initialBalance,
+            pots: pots,
+            transactions: transactions
+        )
+    }
+
     /// The same account with the transaction of the same `id` swapped for
     /// `transaction`. If no transaction has that id, it is appended instead.
     func replacing(_ transaction: TransactionSnapshot) -> AccountSnapshot {

@@ -96,7 +96,10 @@ enum TransactionEditing {
 
     // MARK: - Validation
 
-    private static func check(
+    /// Throws if going from `before` to `after` would refill a deleted pot or
+    /// push a pot / Unallocated below zero. `action` starts the error message.
+    /// Also used by `AccountEditing` for starting-balance changes.
+    static func check(
         before: AccountSnapshot,
         after: AccountSnapshot,
         account: Account,
