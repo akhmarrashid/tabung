@@ -12,7 +12,7 @@ xcodegen generate
 xcodebuild -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
-# Run unit tests (TabungTests: domain math + TransactionEditing)
+# Run unit tests (TabungTests: domain math, TransactionEditing, PotDeletion, AccountEditing)
 xcodebuild test -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
@@ -47,6 +47,8 @@ The codebase has a strict two-layer split:
 **Editing history:** Edits and deletions of past transactions go through `Sources/Models/TransactionEditing.swift`. It tries the change on an `AccountSnapshot` copy first and refuses it if `MoneyCalculator.newViolations` reports a pot or Unallocated pushed below zero (or made more negative). Don't mutate or delete `Transaction`s directly from views.
 
 **Deleting pots:** Goes through `Sources/Models/PotDeletion.swift`. Any money left in the pot moves back to Unallocated through a `takeFromPot` transaction ("Closed pot: …"). A pot with history is archived (`isArchived`), not removed, so past transactions keep its name and allocations. A pot with no history is removed. UI lists use `Account.activePots`; balance math still uses `Account.pots`. `TransactionEditing` refuses any edit that would change an archived pot's balance from zero.
+
+**Editing accounts:** Goes through `Sources/Models/AccountEditing.swift`. Name, bank, icon and colour are cosmetic. A new `initialBalance` is checked with the same `TransactionEditing.check` and refused if it would push Unallocated below zero. Deleting an account cascades to its pots, transactions and allocations; the UI confirms with the counts first.
 
 ## Money Model
 

@@ -4,6 +4,7 @@ import SwiftData
 struct AccountsView: View {
     @Query(sort: \Account.createdAt) private var accounts: [Account]
     @State private var showingNewAccount = false
+    @State private var editingAccount: Account?
     @State private var newPotForAccount: Account?
     @State private var editingPot: Pot?
     @State private var activeEntry: EntryKind?
@@ -22,7 +23,13 @@ struct AccountsView: View {
                     List {
                         ForEach(accounts) { account in
                             Section {
-                                accountCard(account)
+                                Button {
+                                    editingAccount = account
+                                } label: {
+                                    accountCard(account)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
                                 ForEach(account.activePots) { pot in
                                     potRow(pot)
                                 }
@@ -51,6 +58,9 @@ struct AccountsView: View {
             }
             .sheet(isPresented: $showingNewAccount) {
                 AccountEditorView()
+            }
+            .sheet(item: $editingAccount) { account in
+                AccountEditorView(account: account)
             }
             .sheet(item: $newPotForAccount) { account in
                 PotEditorView(account: account)
