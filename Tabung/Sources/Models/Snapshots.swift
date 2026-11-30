@@ -30,6 +30,15 @@ extension Pot {
     var snapshot: PotSnapshot {
         PotSnapshot(id: id, targetAmount: targetAmount, colorHex: colorHex)
     }
+
+    /// Money still needed and how long it will take at the recent pace.
+    func pace(asOf now: Date = .now) -> PotPace {
+        MoneyCalculator.potPace(
+            pot: snapshot,
+            transactions: account?.snapshot.transactions ?? [],
+            asOf: now
+        )
+    }
 }
 
 extension Transaction {

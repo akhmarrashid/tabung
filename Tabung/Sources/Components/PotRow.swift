@@ -23,6 +23,12 @@ struct PotRow: View {
                      : "\(Money.plain(pot.targetAmount)) target")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if !pot.isComplete, pot.targetAmount > 0 {
+                    Text(paceText)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
             }
 
             Spacer()
@@ -41,5 +47,13 @@ struct PotRow: View {
                 .frame(width: 38, height: 38)
         }
         .padding(.vertical, 3)
+    }
+
+    /// e.g. "RM 47,900.00 to go · ~24 mo at RM 2,000.00/mo".
+    private var paceText: String {
+        let pace = pot.pace()
+        let toGo = "\(Money.format(pace.remaining)) to go"
+        guard let months = pace.monthsToTarget, months > 0 else { return toGo }
+        return "\(toGo) · ~\(months) mo at \(Money.format(pace.monthlyRate))/mo"
     }
 }

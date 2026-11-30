@@ -55,6 +55,50 @@ enum MoneyCalculator {
         accountBalance(account) - totalAllocated(account)
     }
 
+    /// How far `pot` is from its target and how long it will take at its
+    /// recent pace.
+    ///
+    /// The pace is the pot's net change over the last `lookbackMonths`
+    /// months up to `now`, divided by the number of months. If the pot's
+    /// first transaction is more recent than that, only the months since
+    /// then count (at least one), so a new pot isn't made to look slow.
+    static func potPace(
+        pot: PotSnapshot,
+        transactions: [TransactionSnapshot],
+        asOf now: Date,
+        lookbackMonths: Int = 3,
+        calendar: Calendar = .current
+    ) -> PotPace {
+        let balance = potBalance(potId: pot.id, transactions: transactions)
+        let remaining = max(pot.targetAmount - balance, 0)
+
+        let touching = transactions.filter { $0.date <= now && $0.touches(potId: pot.id) }
+        guard lookbackMonths > 0,
+              let firstDate = touching.map(\.date).min(),
+              let windowStart = calendar.date(byAdding: .month, value: -lookbackMonths, to: now)
+        else {
+            return PotPace(remaining: remaining, monthlyRate: 0, monthsToTarget: pot.targetAmount > 0 && remaining == 0 ? 0 : nil)
+        }
+
+        let recent = touching.filter { $0.date > windowStart }
+        let net = potBalance(potId: pot.id, transactions: recent)
+        let monthsSinceFirst = calendar.dateComponents([.month], from: firstDate, to: now).month ?? 0
+        let months = max(1, min(lookbackMonths, monthsSinceFirst))
+        let rate = (net / Decimal(months)).rounded(scale: 2, mode: .plain)
+
+        let monthsToTarget: Int?
+        if pot.targetAmount <= 0 {
+            monthsToTarget = nil
+        } else if remaining == 0 {
+            monthsToTarget = 0
+        } else if rate > 0 {
+            monthsToTarget = NSDecimalNumber(decimal: (remaining / rate).rounded(scale: 0, mode: .up)).intValue
+        } else {
+            monthsToTarget = nil
+        }
+        return PotPace(remaining: remaining, monthlyRate: rate, monthsToTarget: monthsToTarget)
+    }
+
     /// Every bucket (pot or Unallocated) whose final balance is below zero.
     static func violations(_ account: AccountSnapshot) -> [BalanceViolation] {
         var result: [BalanceViolation] = account.pots.compactMap { pot in
@@ -88,4 +132,11 @@ enum MoneyCalculator {
 private extension Decimal {
     /// `min(self, 0)`: a non-negative balance counts as "fine", i.e. zero.
     var cappedAtZero: Decimal { self < 0 ? self : 0 }
+
+    func rounded(scale: Int, mode: NSDecimalNumber.RoundingMode) -> Decimal {
+        var value = self
+        var result = Decimal()
+        NSDecimalRound(&result, &value, scale, mode)
+        return result
+    }
 }

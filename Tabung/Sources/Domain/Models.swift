@@ -43,9 +43,31 @@ struct TransactionSnapshot: Sendable {
     let allocations: [AllocationItem]
 }
 
+extension TransactionSnapshot {
+    /// Whether this transaction moves money into or out of the pot.
+    func touches(potId: UUID) -> Bool {
+        relatedPotId == potId || allocations.contains { $0.potId == potId }
+    }
+}
+
 struct AllocationItem: Sendable {
     let potId: UUID
     let amount: Decimal
+}
+
+// MARK: - Pot pace
+//
+// How far a pot is from its target, and how long it will take at the rate
+// it has been growing lately. Produced by `MoneyCalculator.potPace`.
+struct PotPace: Equatable, Sendable {
+    /// Money still needed to reach the target (never below zero).
+    let remaining: Decimal
+    /// Average net amount added to the pot per month recently, rounded to sen.
+    /// Zero or negative when the pot hasn't been growing.
+    let monthlyRate: Decimal
+    /// Whole months until the target at `monthlyRate`. `0` once reached,
+    /// `nil` when there is no target or the pot isn't growing.
+    let monthsToTarget: Int?
 }
 
 // MARK: - Balance violations
