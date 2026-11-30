@@ -2,10 +2,14 @@ import SwiftUI
 import SwiftData
 
 /// Every transaction, newest first, grouped by day.
+/// Search by note, pot or amount, and filter by kind or pot from the toolbar.
 /// Tap a row to edit it; swipe left to edit or delete.
 struct TransactionsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
+    @Query(sort: \Pot.name) private var pots: [Pot]
+
+    @State private var filter = TransactionFilter()
 
     @State private var editingTransaction: Transaction?
     @State private var pendingDelete: Transaction?
@@ -13,13 +17,19 @@ struct TransactionsView: View {
 
     private var sections: [DaySection] {
         var groups: [Date: [Transaction]] = [:]
-        for transaction in transactions {
+        for transaction in filteredTransactions {
             let day = Calendar.current.startOfDay(for: transaction.date)
             groups[day, default: []].append(transaction)
         }
         return groups
             .map { DaySection(date: $0.key, items: $0.value.sorted { $0.date > $1.date }) }
             .sorted { $0.date > $1.date }
+    }
+
+    private var filteredTransactions: [Transaction] {
+        guard filter.isActive else { return transactions }
+        let potNames = Dictionary(pots.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        return transactions.filter { filter.matches($0.snapshot, potNames: potNames) }
     }
 
     var body: some View {
@@ -31,6 +41,14 @@ struct TransactionsView: View {
                         systemImage: "list.bullet.rectangle.portrait",
                         description: Text("Tap + on Savings to add your first deposit.")
                     )
+                } else if filteredTransactions.isEmpty {
+                    ContentUnavailableView {
+                        Label("No matches", systemImage: "magnifyingglass")
+                    } description: {
+                        Text("No transactions match your search or filters.")
+                    } actions: {
+                        Button("Clear filters") { filter = TransactionFilter() }
+                    }
                 } else {
                     List {
                         ForEach(sections) { section in
@@ -46,6 +64,10 @@ struct TransactionsView: View {
                 }
             }
             .navigationTitle("Transactions")
+            .searchable(text: $filter.query, prompt: "Note, pot or amount")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { filterMenu }
+            }
             .sheet(item: $editingTransaction) { transaction in
                 TransactionEntryView(editing: transaction)
             }
@@ -66,6 +88,38 @@ struct TransactionsView: View {
                 Text(deleteError ?? "")
             }
         }
+    }
+
+    private var filterMenu: some View {
+        Menu {
+            Picker("Kind", selection: $filter.kind) {
+                Text("All kinds").tag(TransactionKind?.none)
+                ForEach(TransactionKind.allCases, id: \.self) { kind in
+                    Text(kind.filterTitle).tag(TransactionKind?.some(kind))
+                }
+            }
+            Picker("Pot", selection: $filter.potId) {
+                Text("All pots").tag(UUID?.none)
+                ForEach(pots) { pot in
+                    Text(pot.isArchived ? "\(pot.name) (closed)" : pot.name)
+                        .tag(UUID?.some(pot.id))
+                }
+            }
+            if filter.kind != nil || filter.potId != nil {
+                Button("Clear filters", role: .destructive) {
+                    filter.kind = nil
+                    filter.potId = nil
+                }
+            }
+        } label: {
+            Label(
+                "Filter",
+                systemImage: filter.kind != nil || filter.potId != nil
+                    ? "line.3.horizontal.decrease.circle.fill"
+                    : "line.3.horizontal.decrease.circle"
+            )
+        }
+        .disabled(transactions.isEmpty)
     }
 
     private func row(for transaction: Transaction) -> some View {
@@ -130,5 +184,16 @@ private struct DaySection: Identifiable {
         let formatter = DateFormatter()
         formatter.dateFormat = "EEEE, d MMM yyyy"
         return formatter.string(from: date)
+    }
+}
+
+private extension TransactionKind {
+    var filterTitle: String {
+        switch self {
+        case .addMoney: "Money added"
+        case .spend: "Spending"
+        case .takeFromPot: "Moved out of pot"
+        case .moveToPot: "Moved into pot"
+        }
     }
 }

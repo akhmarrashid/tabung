@@ -12,7 +12,7 @@ xcodegen generate
 xcodebuild -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
-# Run unit tests (TabungTests: domain math, TransactionEditing, PotDeletion, AccountEditing)
+# Run unit tests (TabungTests: domain math, PotPace, TransactionFilter, TransactionEditing, PotDeletion, AccountEditing)
 xcodebuild test -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
@@ -36,7 +36,8 @@ The codebase has a strict two-layer split:
 
 **Domain layer** (`Sources/Domain/`) — pure Swift, no frameworks:
 - `Models.swift`: Value-type snapshots (`AccountSnapshot`, `PotSnapshot`, `TransactionSnapshot`, `AllocationItem`) used exclusively by the calculator. No SwiftData or SwiftUI imports.
-- `MoneyCalculator.swift`: All balance math: `potBalance`, `accountBalance`, `unallocatedBalance`, `totalAllocated`, plus `violations` / `newViolations` for checking edits. This is intentionally portable for a future Android/KMP port.
+- `MoneyCalculator.swift`: All balance math: `potBalance`, `accountBalance`, `unallocatedBalance`, `totalAllocated`, `potPace` (money to go, recent monthly rate, months to target), plus `violations` / `newViolations` for checking edits. This is intentionally portable for a future Android/KMP port.
+- `TransactionFilter.swift`: kind / pot / text-and-amount search used by the Transactions list.
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:
 - `Account`, `Pot`, `Transaction`, `Allocation` are the persisted entities.
