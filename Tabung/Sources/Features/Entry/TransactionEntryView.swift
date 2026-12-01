@@ -16,16 +16,27 @@ struct TransactionEntryView: View {
     let kind: EntryKind
     private let preselectedAccountID: UUID?
     private let editing: Transaction?
+    private let preselectedPotID: UUID?
+    private let suggestedAmount: Decimal?
 
-    init(kind: EntryKind, preselectedAccountID: UUID? = nil) {
+    init(
+        kind: EntryKind,
+        preselectedAccountID: UUID? = nil,
+        preselectedPotID: UUID? = nil,
+        suggestedAmount: Decimal? = nil
+    ) {
         self.kind = kind
         self.preselectedAccountID = preselectedAccountID
+        self.preselectedPotID = preselectedPotID
+        self.suggestedAmount = suggestedAmount
         self.editing = nil
     }
 
     init(editing transaction: Transaction) {
         self.kind = EntryKind(transaction: transaction)
         self.preselectedAccountID = transaction.account?.id
+        self.preselectedPotID = nil
+        self.suggestedAmount = nil
         self.editing = transaction
     }
 
@@ -43,6 +54,7 @@ struct TransactionEntryView: View {
     @State private var alertTitle = "Can't save"
     @State private var alertMessage: String?
     @State private var didPrefill = false
+    @State private var didApplySuggestion = false
     @State private var showingDeleteConfirmation = false
 
     private var isEditing: Bool { editing != nil }
@@ -221,6 +233,16 @@ struct TransactionEntryView: View {
     private func setDefaults() {
         prefillFromEditing()
         if selectedAccountID == nil { selectedAccountID = preselectedAccountID ?? accounts.first?.id }
+        if !didApplySuggestion {
+            didApplySuggestion = true
+            if selectedPotID == nil, let preselectedPotID,
+               currentAccountPots.contains(where: { $0.id == preselectedPotID }) {
+                selectedPotID = preselectedPotID
+            }
+            if amountText.isEmpty, let suggestedAmount, suggestedAmount > 0 {
+                amountText = Money.plain(suggestedAmount)
+            }
+        }
         if selectedPotID == nil, !currentAccountPots.isEmpty {
             selectedPotID = currentAccountPots.first?.id
         }

@@ -54,6 +54,17 @@ extension Pot {
         return Double(truncating: ratio as NSNumber)
     }
 
+    /// What to pre-fill when topping this pot up: what it still needs,
+    /// capped at the account's Unallocated money. Zero if nothing to move.
+    var suggestedTopUp: Decimal {
+        guard let account, !isArchived else { return 0 }
+        return MoneyCalculator.topUpAmount(
+            target: targetAmount,
+            balance: currentAmount,
+            unallocated: account.unallocated
+        )
+    }
+
     var isComplete: Bool {
         targetAmount > 0 && currentAmount >= targetAmount
     }

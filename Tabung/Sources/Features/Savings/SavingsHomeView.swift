@@ -7,6 +7,8 @@ struct SavingsHomeView: View {
     @Query(sort: \Account.createdAt) private var accounts: [Account]
     @State private var activeEntry: EntryKind?
     @State private var entryAccountID: UUID?
+    @State private var entryPotID: UUID?
+    @State private var entryAmount: Decimal?
 
     private var totalSaved: Decimal {
         accounts.reduce(Decimal.zero) { $0 + $1.totalInPots }
@@ -37,6 +39,21 @@ struct SavingsHomeView: View {
                             Section {
                                 ForEach(account.activePots) { pot in
                                     PotRow(pot: pot)
+                                        .swipeActions(edge: .leading) {
+                                            if pot.suggestedTopUp > 0 {
+                                                Button { topUp(pot) } label: {
+                                                    Label("Top up", systemImage: "arrow.right.circle.fill")
+                                                }
+                                                .tint(pot.themeColor)
+                                            }
+                                        }
+                                        .contextMenu {
+                                            if pot.suggestedTopUp > 0 {
+                                                Button { topUp(pot) } label: {
+                                                    Label("Top up to target", systemImage: "arrow.right.circle")
+                                                }
+                                            }
+                                        }
                                 }
                                 unallocatedRow(for: account)
                             } header: {
@@ -53,7 +70,12 @@ struct SavingsHomeView: View {
                 }
             }
             .sheet(item: $activeEntry) { kind in
-                TransactionEntryView(kind: kind, preselectedAccountID: entryAccountID)
+                TransactionEntryView(
+                    kind: kind,
+                    preselectedAccountID: entryAccountID,
+                    preselectedPotID: entryPotID,
+                    suggestedAmount: entryAmount
+                )
             }
         }
     }
@@ -63,6 +85,8 @@ struct SavingsHomeView: View {
             ForEach(EntryKind.allCases) { kind in
                 Button {
                     entryAccountID = nil
+                    entryPotID = nil
+                    entryAmount = nil
                     activeEntry = kind
                 } label: {
                     Label(kind.title, systemImage: kind.symbol)
@@ -71,6 +95,14 @@ struct SavingsHomeView: View {
         } label: {
             Label("Add", systemImage: "plus")
         }
+    }
+
+    /// Opens Move Into Pot for `pot` with the amount it still needs.
+    private func topUp(_ pot: Pot) {
+        entryAccountID = pot.account?.id
+        entryPotID = pot.id
+        entryAmount = pot.suggestedTopUp
+        activeEntry = .moveToPot
     }
 
     private var heroSection: some View {
@@ -111,6 +143,8 @@ struct SavingsHomeView: View {
     private func unallocatedRow(for account: Account) -> some View {
         Button {
             entryAccountID = account.id
+            entryPotID = nil
+            entryAmount = nil
             activeEntry = .addUnallocated
         } label: {
             HStack(spacing: 12) {
