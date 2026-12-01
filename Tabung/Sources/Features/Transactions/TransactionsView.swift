@@ -10,6 +10,7 @@ struct TransactionsView: View {
     @Query(sort: \Pot.name) private var pots: [Pot]
 
     @State private var filter = TransactionFilter()
+    @State private var showingSummary = false
 
     @State private var editingTransaction: Transaction?
     @State private var pendingDelete: Transaction?
@@ -66,7 +67,13 @@ struct TransactionsView: View {
             .navigationTitle("Transactions")
             .searchable(text: $filter.query, prompt: "Note, pot or amount")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) { summaryButton }
                 ToolbarItem(placement: .topBarTrailing) { filterMenu }
+            }
+            .sheet(isPresented: $showingSummary) {
+                MonthlySummaryView(
+                    summaries: MoneyCalculator.monthlySummaries(transactions.map(\.snapshot))
+                )
             }
             .sheet(item: $editingTransaction) { transaction in
                 TransactionEntryView(editing: transaction)
@@ -88,6 +95,15 @@ struct TransactionsView: View {
                 Text(deleteError ?? "")
             }
         }
+    }
+
+    private var summaryButton: some View {
+        Button {
+            showingSummary = true
+        } label: {
+            Label("Monthly summary", systemImage: "calendar")
+        }
+        .disabled(transactions.isEmpty)
     }
 
     private var filterMenu: some View {
