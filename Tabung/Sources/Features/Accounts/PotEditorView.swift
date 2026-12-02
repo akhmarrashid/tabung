@@ -175,6 +175,7 @@ struct PotEditorView: View {
                 icon: icon,
                 colorHex: colorHex
             )
+            newPot.sortOrder = (account.pots.map(\.sortOrder).max() ?? -1) + 1
             newPot.account = account
             context.insert(newPot)
         }

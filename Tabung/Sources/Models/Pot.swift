@@ -18,6 +18,10 @@ final class Pot {
     /// so past transactions can still name it. Always holds RM 0.00.
     var isArchived: Bool = false
 
+    /// Position in the account's pot list (lowest first). Ties fall back to
+    /// `createdAt`, so pots made before reordering existed keep their order.
+    var sortOrder: Int = 0
+
     var account: Account?
 
     @Relationship(deleteRule: .cascade, inverse: \Allocation.pot)

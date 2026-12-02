@@ -39,11 +39,14 @@ final class Account {
 extension Account: Identifiable {}
 
 extension Account {
-    /// Pots to show and pick from: not deleted, oldest first.
+    /// Pots to show and pick from: not deleted, in the user's chosen order
+    /// (oldest first where no order was chosen).
     ///
     /// Balance math uses `pots` (which includes archived ones) so history
     /// that mentions a deleted pot still adds up.
     var activePots: [Pot] {
-        pots.filter { !$0.isArchived }.sorted { $0.createdAt < $1.createdAt }
+        pots.filter { !$0.isArchived }.sorted {
+            $0.sortOrder != $1.sortOrder ? $0.sortOrder < $1.sortOrder : $0.createdAt < $1.createdAt
+        }
     }
 }
