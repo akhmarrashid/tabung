@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct AccountsView: View {
+    @Environment(\.modelContext) private var context
     @Query(sort: \Account.createdAt) private var accounts: [Account]
     @State private var showingNewAccount = false
     @State private var editingAccount: Account?
@@ -33,6 +34,9 @@ struct AccountsView: View {
                                 ForEach(account.activePots) { pot in
                                     potRow(pot)
                                 }
+                                .onMove { source, destination in
+                                    PotOrdering.move(in: account, from: source, to: destination, context: context)
+                                }
                                 unallocatedRow(account)
                                 Button {
                                     newPotForAccount = account
@@ -48,6 +52,11 @@ struct AccountsView: View {
             }
             .navigationTitle("Accounts")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if accounts.contains(where: { $0.activePots.count > 1 }) {
+                        EditButton()
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         showingNewAccount = true
