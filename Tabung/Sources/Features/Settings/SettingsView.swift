@@ -48,48 +48,8 @@ struct SettingsView: View {
     private var csvURL: URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("Tabung-Transactions.csv")
-        try? buildCSV().write(to: url, atomically: true, encoding: .utf8)
+        try? TransactionCSV.build(from: transactions).write(to: url, atomically: true, encoding: .utf8)
         return url
-    }
-
-    private func buildCSV() -> String {
-        var rows: [[String]] = [["Date", "Type", "Note", "Account", "Amount (RM)", "Allocation"]]
-        let dateFormatter = DateFormatter()
-        dateFormatter.locale = Locale(identifier: "en_US_POSIX")
-        dateFormatter.dateFormat = "yyyy-MM-dd"
-
-        for transaction in transactions {
-            let typeLabel: String
-            switch transaction.kind {
-            case .addMoney: typeLabel = "Add money"
-            case .spend: typeLabel = "Spend"
-            case .takeFromPot: typeLabel = "Move out of pot"
-            case .moveToPot: typeLabel = "Move into pot"
-            }
-
-            let allocationText = transaction.allocations
-                .compactMap { allocation -> String? in
-                    guard let pot = allocation.pot else { return nil }
-                    return "\(pot.name) \(Money.plain(allocation.amount))"
-                }
-                .joined(separator: "; ")
-
-            rows.append([
-                dateFormatter.string(from: transaction.date),
-                typeLabel,
-                transaction.note,
-                transaction.account?.name ?? "",
-                Money.plain(transaction.amount),
-                allocationText
-            ])
-        }
-
-        return rows
-            .map { row in
-                row.map { "\"\($0.replacingOccurrences(of: "\"", with: "\"\""))\"" }
-                    .joined(separator: ",")
-            }
-            .joined(separator: "\n")
     }
 
     private func reset() {
