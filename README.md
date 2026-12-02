@@ -35,7 +35,7 @@ Tabung/Sources/
 
 ## Prerequisites
 
-- Xcode 16+ (built & tested on Xcode 26.6)
+- Xcode 16+ (built & tested on Xcode 27.2)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
 
 ## Build & run
