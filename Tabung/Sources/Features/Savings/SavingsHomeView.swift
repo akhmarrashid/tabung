@@ -9,6 +9,14 @@ struct SavingsHomeView: View {
     @State private var entryAccountID: UUID?
     @State private var entryPotID: UUID?
     @State private var entryAmount: Decimal?
+    @State private var transferRequest: TransferRequest?
+
+    /// Which account (and starting pot) the Move Between Pots sheet opens for.
+    private struct TransferRequest: Identifiable {
+        let account: Account
+        let sourcePotID: UUID?
+        var id: UUID { account.id }
+    }
 
     private var totalSaved: Decimal {
         accounts.reduce(Decimal.zero) { $0 + $1.totalInPots }
@@ -47,7 +55,20 @@ struct SavingsHomeView: View {
                                                 .tint(pot.themeColor)
                                             }
                                         }
+                                        .swipeActions(edge: .trailing) {
+                                            if account.activePots.count > 1 {
+                                                Button { transfer(from: pot) } label: {
+                                                    Label("Move", systemImage: "arrow.left.arrow.right")
+                                                }
+                                                .tint(.indigo)
+                                            }
+                                        }
                                         .contextMenu {
+                                            if account.activePots.count > 1 {
+                                                Button { transfer(from: pot) } label: {
+                                                    Label("Move to another pot", systemImage: "arrow.left.arrow.right")
+                                                }
+                                            }
                                             if pot.suggestedTopUp > 0 {
                                                 Button { topUp(pot) } label: {
                                                     Label("Top up to target", systemImage: "arrow.right.circle")
@@ -68,6 +89,9 @@ struct SavingsHomeView: View {
                 ToolbarItem(placement: .primaryAction) {
                     addMenu
                 }
+            }
+            .sheet(item: $transferRequest) { request in
+                PotTransferView(account: request.account, sourcePotID: request.sourcePotID)
             }
             .sheet(item: $activeEntry) { kind in
                 TransactionEntryView(
@@ -92,9 +116,21 @@ struct SavingsHomeView: View {
                     Label(kind.title, systemImage: kind.symbol)
                 }
             }
+            if let account = accounts.first(where: { $0.activePots.count > 1 }) {
+                Button {
+                    transferRequest = TransferRequest(account: account, sourcePotID: nil)
+                } label: {
+                    Label("Move Between Pots", systemImage: "arrow.left.arrow.right.circle.fill")
+                }
+            }
         } label: {
             Label("Add", systemImage: "plus")
         }
+    }
+
+    private func transfer(from pot: Pot) {
+        guard let account = pot.account else { return }
+        transferRequest = TransferRequest(account: account, sourcePotID: pot.id)
     }
 
     /// Opens Move Into Pot for `pot` with the amount it still needs.
