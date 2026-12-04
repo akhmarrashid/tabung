@@ -133,6 +133,9 @@ private extension Decimal {
     /// `min(self, 0)`: a non-negative balance counts as "fine", i.e. zero.
     var cappedAtZero: Decimal { self < 0 ? self : 0 }
 
+}
+
+extension Decimal {
     func rounded(scale: Int, mode: NSDecimalNumber.RoundingMode) -> Decimal {
         var value = self
         var result = Decimal()
