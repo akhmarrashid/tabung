@@ -28,6 +28,12 @@ struct PotRow: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
+                    if let deadlineText {
+                        Text(deadlineText)
+                            .font(.caption2)
+                            .foregroundStyle(pot.isOverdue ? Color.red : Color.secondary)
+                            .monospacedDigit()
+                    }
                 }
             }
 
@@ -47,6 +53,15 @@ struct PotRow: View {
                 .frame(width: 38, height: 38)
         }
         .padding(.vertical, 3)
+    }
+
+    /// e.g. "Need RM 1,500.00/mo by Dec 2027", or "Deadline passed".
+    private var deadlineText: String? {
+        guard let targetDate = pot.targetDate else { return nil }
+        let when = targetDate.formatted(.dateTime.month(.abbreviated).year())
+        if pot.isOverdue { return "Deadline passed (\(when))" }
+        guard let monthly = pot.requiredMonthly() else { return nil }
+        return "Need \(Money.format(monthly))/mo by \(when)"
     }
 
     /// e.g. "RM 47,900.00 to go · ~24 mo at RM 2,000.00/mo".

@@ -22,6 +22,10 @@ final class Pot {
     /// `createdAt`, so pots made before reordering existed keep their order.
     var sortOrder: Int = 0
 
+    /// Optional date to have the target saved by. Only used to show the
+    /// monthly amount needed; it never affects balances.
+    var targetDate: Date?
+
     var account: Account?
 
     @Relationship(deleteRule: .cascade, inverse: \Allocation.pot)
@@ -67,6 +71,22 @@ extension Pot {
             balance: currentAmount,
             unallocated: account.unallocated
         )
+    }
+
+    /// Amount to save per month to hit the target by `targetDate`.
+    /// `nil` with no deadline, nothing left to save, or a passed deadline.
+    func requiredMonthly(asOf now: Date = .now) -> Decimal? {
+        guard let targetDate else { return nil }
+        return MoneyCalculator.requiredMonthly(
+            remaining: max(targetAmount - currentAmount, 0),
+            deadline: targetDate,
+            asOf: now
+        )
+    }
+
+    var isOverdue: Bool {
+        guard let targetDate, !isComplete, targetAmount > 0 else { return false }
+        return MoneyCalculator.monthsUntil(targetDate, asOf: .now) == nil
     }
 
     var isComplete: Bool {
