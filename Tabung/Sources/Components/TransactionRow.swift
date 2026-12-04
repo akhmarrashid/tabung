@@ -29,6 +29,27 @@ struct TransactionRow: View {
                 .foregroundStyle(amountColor)
         }
         .padding(.vertical, 3)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(spokenSummary)
+    }
+
+    /// Spoken form of the row; the visual "+" / "−" signs and arrows are
+    /// replaced with words so VoiceOver doesn't read them as symbols.
+    private var spokenSummary: String {
+        let amount = Money.format(transaction.amount)
+        let verb: String
+        switch transaction.kind {
+        case .addMoney: verb = "Added \(amount)"
+        case .spend: verb = "Spent \(amount)"
+        case .takeFromPot: verb = "Moved \(amount)"
+        case .moveToPot: verb = "Moved \(amount)"
+        }
+        let detail = subtitle
+            .replacingOccurrences(of: "→", with: "to")
+            .replacingOccurrences(of: "+", with: "plus ")
+            .replacingOccurrences(of: "  ·  ", with: ", ")
+        return "\(verb). \(detail)"
     }
 
     private var symbol: String {

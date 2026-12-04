@@ -53,6 +53,23 @@ struct PotRow: View {
                 .frame(width: 38, height: 38)
         }
         .padding(.vertical, 3)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(pot.name)
+        .accessibilityValue(spokenSummary)
+    }
+
+    /// One VoiceOver sentence for the whole row, so the ring, percentage and
+    /// secondary lines aren't read as separate fragments.
+    private var spokenSummary: String {
+        var parts = ["\(Money.format(pot.currentAmount)) saved"]
+        if pot.isComplete {
+            parts.append("target reached")
+        } else if pot.targetAmount > 0 {
+            parts.append("\(Int(pot.targetProgress * 100)) percent of \(Money.format(pot.targetAmount)) target")
+            parts.append(paceText)
+            if let deadlineText { parts.append(deadlineText) }
+        }
+        return parts.joined(separator: ", ")
     }
 
     /// e.g. "Need RM 1,500.00/mo by Dec 2027", or "Deadline passed".
