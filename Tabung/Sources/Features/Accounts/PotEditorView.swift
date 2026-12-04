@@ -15,6 +15,8 @@ struct PotEditorView: View {
 
     @State private var name = ""
     @State private var targetText = ""
+    @State private var hasDeadline = false
+    @State private var targetDate = Calendar.current.date(byAdding: .year, value: 1, to: .now) ?? .now
     @State private var icon = "star.fill"
     @State private var colorHex = "#FF9500"
     @State private var showingDeleteConfirmation = false
@@ -26,6 +28,8 @@ struct PotEditorView: View {
         if let pot {
             _name = State(initialValue: pot.name)
             _targetText = State(initialValue: pot.targetAmount > 0 ? Money.plain(pot.targetAmount) : "")
+            _hasDeadline = State(initialValue: pot.targetDate != nil)
+            if let date = pot.targetDate { _targetDate = State(initialValue: date) }
             _icon = State(initialValue: pot.icon)
             _colorHex = State(initialValue: pot.colorHex)
         }
@@ -43,6 +47,10 @@ struct PotEditorView: View {
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .frame(width: 110)
+                    }
+                    Toggle("Target date", isOn: $hasDeadline)
+                    if hasDeadline {
+                        DatePicker("Save by", selection: $targetDate, displayedComponents: .date)
                     }
                 }
                 Section("Icon") {
@@ -166,6 +174,7 @@ struct PotEditorView: View {
         if let pot {
             pot.name = trimmedName
             pot.targetAmount = target
+            pot.targetDate = hasDeadline ? targetDate : nil
             pot.icon = icon
             pot.colorHex = colorHex
         } else {
@@ -175,6 +184,7 @@ struct PotEditorView: View {
                 icon: icon,
                 colorHex: colorHex
             )
+            newPot.targetDate = hasDeadline ? targetDate : nil
             newPot.sortOrder = (account.pots.map(\.sortOrder).max() ?? -1) + 1
             newPot.account = account
             context.insert(newPot)
