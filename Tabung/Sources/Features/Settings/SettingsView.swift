@@ -26,6 +26,12 @@ struct SettingsView: View {
                 }
 
                 Section("Data") {
+                    NavigationLink {
+                        ArchivedPotsView()
+                    } label: {
+                        Label("Deleted pots", systemImage: "archivebox")
+                    }
+
                     ShareLink(item: csvURL) {
                         Label("Export transactions (CSV)", systemImage: "square.and.arrow.up")
                     }
