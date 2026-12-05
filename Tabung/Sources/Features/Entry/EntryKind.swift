@@ -22,6 +22,22 @@ enum EntryKind: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The form for a new transaction like `transaction`. A deposit that
+    /// wasn't split repeats as Add to Unallocated.
+    init(repeating transaction: Transaction) {
+        if transaction.kind == .addMoney, transaction.allocations.isEmpty {
+            self = .addUnallocated
+        } else {
+            self = EntryKind(transaction: transaction)
+        }
+    }
+
+    /// Whether `transaction` can be repeated: not one that moved money into
+    /// or out of a deleted pot (such as the transfer that closed it).
+    static func canRepeat(_ transaction: Transaction) -> Bool {
+        !(transaction.relatedPot?.isArchived ?? false)
+    }
+
     /// Navigation title when editing an existing transaction.
     var editTitle: String {
         switch self {

@@ -12,10 +12,14 @@ import SwiftData
 /// The same form edits an existing transaction (`init(editing:)`): fields
 /// are pre-filled, the account is locked, and saving goes through
 /// `TransactionEditing`, which refuses changes that would break a balance.
+///
+/// `init(repeating:)` starts a new transaction pre-filled from an old one
+/// (amount, note, account, pot and split), dated today.
 struct TransactionEntryView: View {
     let kind: EntryKind
     private let preselectedAccountID: UUID?
     private let editing: Transaction?
+    private let template: Transaction?
     private let preselectedPotID: UUID?
     private let suggestedAmount: Decimal?
 
@@ -30,6 +34,7 @@ struct TransactionEntryView: View {
         self.preselectedPotID = preselectedPotID
         self.suggestedAmount = suggestedAmount
         self.editing = nil
+        self.template = nil
     }
 
     init(editing transaction: Transaction) {
@@ -38,6 +43,16 @@ struct TransactionEntryView: View {
         self.preselectedPotID = nil
         self.suggestedAmount = nil
         self.editing = transaction
+        self.template = nil
+    }
+
+    init(repeating transaction: Transaction) {
+        self.kind = EntryKind(repeating: transaction)
+        self.preselectedAccountID = transaction.account?.id
+        self.preselectedPotID = nil
+        self.suggestedAmount = nil
+        self.editing = nil
+        self.template = transaction
     }
 
     @Environment(\.modelContext) private var context
@@ -242,6 +257,7 @@ struct TransactionEntryView: View {
 
     private func setDefaults() {
         prefillFromEditing()
+        prefillFromTemplate()
         if selectedAccountID == nil { selectedAccountID = preselectedAccountID ?? accounts.first?.id }
         if !didApplySuggestion {
             didApplySuggestion = true
@@ -272,6 +288,23 @@ struct TransactionEntryView: View {
         selectedPotID = editing.relatedPot?.id
         for allocation in editing.allocations {
             guard let pot = allocation.pot else { continue }
+            splitTexts[pot.id] = Money.plain(allocation.amount)
+        }
+    }
+
+    /// Copies the transaction being repeated into the form, once. The date
+    /// stays today, and deleted pots are left out.
+    private func prefillFromTemplate() {
+        guard let template, !didPrefill else { return }
+        didPrefill = true
+        amountText = Money.plain(template.amount)
+        note = template.note
+        selectedAccountID = template.account?.id
+        if let pot = template.relatedPot, !pot.isArchived {
+            selectedPotID = pot.id
+        }
+        for allocation in template.allocations {
+            guard let pot = allocation.pot, !pot.isArchived else { continue }
             splitTexts[pot.id] = Money.plain(allocation.amount)
         }
     }
