@@ -17,12 +17,19 @@ final class TopSpendsTests: XCTestCase {
     }
 
     private func tx(
-        _ kind: TransactionKind = .spend, _ amount: String, _ note: String, month: Int = 5, day: Int = 10
+        _ kind: TransactionKind, _ amount: String, _ note: String, month: Int = 5, day: Int = 10
     ) -> TransactionSnapshot {
         TransactionSnapshot(
             id: UUID(), kind: kind, amount: d(amount), date: date(month, day), note: note,
             relatedPotId: nil, allocations: []
         )
+    }
+
+    /// A spend. Swift can't skip a defaulted unlabelled first parameter, so
+    /// `tx("40", "Groceries")` needs its own overload rather than
+    /// `kind: TransactionKind = .spend`.
+    private func tx(_ amount: String, _ note: String, month: Int = 5, day: Int = 10) -> TransactionSnapshot {
+        tx(.spend, amount, note, month: month, day: day)
     }
 
     private func top(_ transactions: [TransactionSnapshot], limit: Int = 5) -> [SpendGroup] {
