@@ -11,7 +11,7 @@ split forever.
 
 | Action | What happens |
 |---|---|
-| **Add Money** | Deposit split across pots; remainder goes to **Unallocated** |
+| **Add Money** | Deposit split across pots (Even split, Last split, or On track for pots with a target date); remainder goes to **Unallocated** |
 | **Spend** | Always comes out of Unallocated only (pots are "locked") |
 | **Move Out of Pot** | Deliberately move money from a pot back to Unallocated |
 | **Move Into Pot** | Assign previously unallocated money to a pot |

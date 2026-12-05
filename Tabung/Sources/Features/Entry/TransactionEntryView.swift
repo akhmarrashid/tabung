@@ -129,13 +129,23 @@ struct TransactionEntryView: View {
                                     .font(.caption.weight(.semibold))
                                     .buttonStyle(.borderless)
                             }
+                            if !isEditing && hasDeadlineNeeds {
+                                Button("On track") { applyDeadlineSplit() }
+                                    .font(.caption.weight(.semibold))
+                                    .buttonStyle(.borderless)
+                            }
                             Button("Even split") { applyEvenSplit() }
                                 .font(.caption.weight(.semibold))
                                 .buttonStyle(.borderless)
                         }
                     } footer: {
-                        if let lastSplitDeposit {
-                            Text("Last split copies \(lastSplitDescription(lastSplitDeposit)).")
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let lastSplitDeposit {
+                                Text("Last split copies \(lastSplitDescription(lastSplitDeposit)).")
+                            }
+                            if !isEditing && hasDeadlineNeeds {
+                                Text("On track gives each pot with a target date the monthly amount it needs, in list order while the money lasts.")
+                            }
                         }
                     }
                 }
@@ -390,6 +400,28 @@ struct TransactionEntryView: View {
         let split = MoneyCalculator.repeatSplit(previous, of: deposit.amount, for: amount)
 
         // Deleted pots keep whatever the transaction being edited gave them.
+        for pot in currentAccountPots where !pot.isArchived {
+            splitTexts[pot.id] = ""
+        }
+        for item in split {
+            splitTexts[item.potId] = Money.plain(item.amount)
+        }
+    }
+
+    /// Each active pot's monthly need to hit its target date, in list order.
+    private var deadlineNeeds: [AllocationItem] {
+        currentAccountPots.filter { !$0.isArchived }.compactMap { pot in
+            guard let monthly = pot.requiredMonthly() else { return nil }
+            return AllocationItem(potId: pot.id, amount: monthly)
+        }
+    }
+
+    private var hasDeadlineNeeds: Bool { !deadlineNeeds.isEmpty }
+
+    /// Fills the split with what each pot with a target date needs this month.
+    private func applyDeadlineSplit() {
+        guard let amount = parsedAmount, amount > 0 else { return }
+        let split = MoneyCalculator.deadlineSplit(needs: deadlineNeeds, for: amount)
         for pot in currentAccountPots where !pot.isArchived {
             splitTexts[pot.id] = ""
         }
