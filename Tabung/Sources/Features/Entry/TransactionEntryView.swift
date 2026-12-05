@@ -100,11 +100,21 @@ struct TransactionEntryView: View {
                         }
                         unallocatedRow
                     } header: {
-                        HStack {
+                        HStack(spacing: 14) {
                             Text("Allocate to pots")
                             Spacer()
+                            if lastSplitDeposit != nil {
+                                Button("Last split") { applyLastSplit() }
+                                    .font(.caption.weight(.semibold))
+                                    .buttonStyle(.borderless)
+                            }
                             Button("Even split") { applyEvenSplit() }
                                 .font(.caption.weight(.semibold))
+                                .buttonStyle(.borderless)
+                        }
+                    } footer: {
+                        if let lastSplitDeposit {
+                            Text("Last split copies \(lastSplitDescription(lastSplitDeposit)).")
                         }
                     }
                 }
@@ -306,6 +316,44 @@ struct TransactionEntryView: View {
             get: { splitTexts[pot.id] ?? "" },
             set: { splitTexts[pot.id] = $0 }
         )
+    }
+
+    /// The deposit "Last split" copies, if this account has one.
+    private var lastSplitDeposit: Transaction? {
+        guard kind.allocatesToPots else { return nil }
+        return currentAccount?.lastSplitDeposit(excluding: editing?.id)
+    }
+
+    /// e.g. "Salary (RM 8,000.00): Car RM 2,000.00, House RM 2,000.00".
+    private func lastSplitDescription(_ deposit: Transaction) -> String {
+        let name = deposit.note.isEmpty ? "the last deposit" : deposit.note
+        let parts = deposit.allocations.compactMap { allocation -> String? in
+            guard let pot = allocation.pot, !pot.isArchived, allocation.amount > 0 else { return nil }
+            return "\(pot.name) \(Money.format(allocation.amount))"
+        }
+        return "\(name) (\(Money.format(deposit.amount))): \(parts.joined(separator: ", "))"
+    }
+
+    /// Fills the split from the last deposit, fitted to the amount typed.
+    /// With no amount typed yet, the last deposit's amount is used too.
+    private func applyLastSplit() {
+        guard let deposit = lastSplitDeposit else { return }
+        if (parsedAmount ?? 0) <= 0 {
+            amountText = Money.plain(deposit.amount)
+        }
+        guard let amount = parsedAmount, amount > 0 else { return }
+
+        let activeIDs = Set(currentAccountPots.filter { !$0.isArchived }.map(\.id))
+        let previous = deposit.snapshot.allocations.filter { activeIDs.contains($0.potId) }
+        let split = MoneyCalculator.repeatSplit(previous, of: deposit.amount, for: amount)
+
+        // Deleted pots keep whatever the transaction being edited gave them.
+        for pot in currentAccountPots where !pot.isArchived {
+            splitTexts[pot.id] = ""
+        }
+        for item in split {
+            splitTexts[item.potId] = Money.plain(item.amount)
+        }
     }
 
     private func applyEvenSplit() {

@@ -40,6 +40,7 @@ The codebase has a strict two-layer split:
 - `TransactionFilter.swift`: kind / pot / text-and-amount search used by the Transactions list.
 - `PotDeadline.swift`: months left until a pot's target date and the monthly amount needed to get there.
 - `PotHistory.swift`: one pot's transactions with the change and running balance after each (pot detail screen).
+- `SplitSuggestion.swift`: `repeatSplit` fits the previous deposit's pot split to a new amount ("Last split" on Add Money).
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:
 - `Account`, `Pot`, `Transaction`, `Allocation` are the persisted entities.

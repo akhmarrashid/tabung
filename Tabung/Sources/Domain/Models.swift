@@ -50,7 +50,7 @@ extension TransactionSnapshot {
     }
 }
 
-struct AllocationItem: Sendable {
+struct AllocationItem: Equatable, Sendable {
     let potId: UUID
     let amount: Decimal
 }

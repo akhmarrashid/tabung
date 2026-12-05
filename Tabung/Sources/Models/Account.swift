@@ -49,4 +49,21 @@ extension Account {
             $0.sortOrder != $1.sortOrder ? $0.sortOrder < $1.sortOrder : $0.createdAt < $1.createdAt
         }
     }
+
+    /// The latest deposit that put money into at least one pot that hasn't
+    /// been deleted: what "Last split" on Add Money copies.
+    ///
+    /// - Parameter excludedID: a transaction to skip, e.g. the one being edited.
+    func lastSplitDeposit(excluding excludedID: UUID? = nil) -> Transaction? {
+        transactions
+            .filter { transaction in
+                transaction.kind == .addMoney
+                    && transaction.id != excludedID
+                    && transaction.allocations.contains { allocation in
+                        guard let pot = allocation.pot else { return false }
+                        return !pot.isArchived && allocation.amount > 0
+                    }
+            }
+            .max { ($0.date, $0.createdAt) < ($1.date, $1.createdAt) }
+    }
 }
