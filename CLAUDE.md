@@ -38,6 +38,8 @@ The codebase has a strict two-layer split:
 - `Models.swift`: Value-type snapshots (`AccountSnapshot`, `PotSnapshot`, `TransactionSnapshot`, `AllocationItem`) used exclusively by the calculator. No SwiftData or SwiftUI imports.
 - `MoneyCalculator.swift`: All balance math: `potBalance`, `accountBalance`, `unallocatedBalance`, `totalAllocated`, `potPace` (money to go, recent monthly rate, months to target), plus `violations` / `newViolations` for checking edits. This is intentionally portable for a future Android/KMP port.
 - `TransactionFilter.swift`: kind / pot / text-and-amount search used by the Transactions list.
+- `PotDeadline.swift`: months left until a pot's target date and the monthly amount needed to get there.
+- `PotHistory.swift`: one pot's transactions with the change and running balance after each (pot detail screen).
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:
 - `Account`, `Pot`, `Transaction`, `Allocation` are the persisted entities.

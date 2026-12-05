@@ -46,35 +46,39 @@ struct SavingsHomeView: View {
                         ForEach(accounts) { account in
                             Section {
                                 ForEach(account.activePots) { pot in
-                                    PotRow(pot: pot)
-                                        .swipeActions(edge: .leading) {
-                                            if pot.suggestedTopUp > 0 {
-                                                Button { topUp(pot) } label: {
-                                                    Label("Top up", systemImage: "arrow.right.circle.fill")
-                                                }
-                                                .tint(pot.themeColor)
+                                    NavigationLink {
+                                        PotDetailView(pot: pot)
+                                    } label: {
+                                        PotRow(pot: pot)
+                                    }
+                                    .swipeActions(edge: .leading) {
+                                        if pot.suggestedTopUp > 0 {
+                                            Button { topUp(pot) } label: {
+                                                Label("Top up", systemImage: "arrow.right.circle.fill")
+                                            }
+                                            .tint(pot.themeColor)
+                                        }
+                                    }
+                                    .swipeActions(edge: .trailing) {
+                                        if account.activePots.count > 1 {
+                                            Button { transfer(from: pot) } label: {
+                                                Label("Move", systemImage: "arrow.left.arrow.right")
+                                            }
+                                            .tint(.indigo)
+                                        }
+                                    }
+                                    .contextMenu {
+                                        if account.activePots.count > 1 {
+                                            Button { transfer(from: pot) } label: {
+                                                Label("Move to another pot", systemImage: "arrow.left.arrow.right")
                                             }
                                         }
-                                        .swipeActions(edge: .trailing) {
-                                            if account.activePots.count > 1 {
-                                                Button { transfer(from: pot) } label: {
-                                                    Label("Move", systemImage: "arrow.left.arrow.right")
-                                                }
-                                                .tint(.indigo)
+                                        if pot.suggestedTopUp > 0 {
+                                            Button { topUp(pot) } label: {
+                                                Label("Top up to target", systemImage: "arrow.right.circle")
                                             }
                                         }
-                                        .contextMenu {
-                                            if account.activePots.count > 1 {
-                                                Button { transfer(from: pot) } label: {
-                                                    Label("Move to another pot", systemImage: "arrow.left.arrow.right")
-                                                }
-                                            }
-                                            if pot.suggestedTopUp > 0 {
-                                                Button { topUp(pot) } label: {
-                                                    Label("Top up to target", systemImage: "arrow.right.circle")
-                                                }
-                                            }
-                                        }
+                                    }
                                 }
                                 unallocatedRow(for: account)
                             } header: {
