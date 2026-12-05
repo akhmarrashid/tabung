@@ -12,7 +12,8 @@ xcodegen generate
 xcodebuild -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
-# Run unit tests (TabungTests: domain math, PotPace, TransactionFilter, TransactionEditing, PotDeletion, AccountEditing)
+# Run unit tests (TabungTests: domain math, PotPace, PotDeadline, PotHistory, SplitSuggestion, MonthlySummary,
+# TransactionFilter, TransactionEditing, PotDeletion, PotTransfer, PotSpending, AccountEditing, AccountReconciling, CSV)
 xcodebuild test -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
