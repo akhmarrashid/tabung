@@ -6,6 +6,9 @@ struct SettingsView: View {
     @Query(sort: \Transaction.date) private var transactions: [Transaction]
     @State private var showingResetConfirmation = false
     @AppStorage(AppLock.enabledKey) private var lockEnabled = false
+    @AppStorage(TopUpReminder.enabledKey) private var reminderEnabled = false
+    @AppStorage(TopUpReminder.dayKey) private var reminderDay = TopUpReminderSchedule.defaultDay
+    @State private var reminderDenied = false
 
     var body: some View {
         NavigationStack {
@@ -23,6 +26,26 @@ struct SettingsView: View {
                     Text(AppLock.isAvailable
                          ? "Asks for \(AppLock.methodName) or your passcode when you open Tabung or come back to it."
                          : "Set up Face ID, Touch ID or a passcode on this device to lock Tabung.")
+                }
+
+                Section {
+                    Toggle("Monthly top-up reminder", isOn: reminderBinding)
+                    if reminderEnabled {
+                        Picker("Day of the month", selection: $reminderDay) {
+                            ForEach(Array(TopUpReminderSchedule.days), id: \.self) { day in
+                                Text("\(day)").tag(day)
+                            }
+                        }
+                        .onChange(of: reminderDay) { _, day in
+                            Task { await TopUpReminder.schedule(day: day) }
+                        }
+                    }
+                } header: {
+                    Text("Reminders")
+                } footer: {
+                    Text(reminderDenied
+                         ? "Notifications are off for Tabung. Allow them in the iOS Settings app, then try again."
+                         : "A notification at 9:00 on that day each month to remind you to top up your pots.")
                 }
 
                 Section("Data") {
@@ -74,6 +97,25 @@ struct SettingsView: View {
                     if await AppLock.authenticate(reason: reason) {
                         lockEnabled = newValue
                     }
+                }
+            }
+        )
+    }
+
+    private var reminderBinding: Binding<Bool> {
+        Binding(
+            get: { reminderEnabled },
+            set: { newValue in
+                if newValue {
+                    Task { @MainActor in
+                        let granted = await TopUpReminder.enable(day: reminderDay)
+                        reminderEnabled = granted
+                        reminderDenied = !granted
+                    }
+                } else {
+                    TopUpReminder.disable()
+                    reminderEnabled = false
+                    reminderDenied = false
                 }
             }
         )
