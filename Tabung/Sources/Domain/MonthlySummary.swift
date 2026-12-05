@@ -1,6 +1,7 @@
 import Foundation
 
-/// Money in, money out and the net for one calendar month.
+/// Money in, money out, the net and what was saved into pots for one
+/// calendar month.
 struct MonthSummary: Equatable, Sendable {
     /// First instant of the month, in the calendar used to build it.
     let month: Date
@@ -8,40 +9,54 @@ struct MonthSummary: Equatable, Sendable {
     let moneyIn: Decimal
     /// Spending (`spend`) in the month.
     let spent: Decimal
+    /// Net money put into pots in the month: deposit splits and moves into
+    /// pots, less moves out of pots. Negative when more came out of pots
+    /// than went in.
+    let savedToPots: Decimal
     /// `moneyIn - spent`. Negative when more was spent than came in.
     var net: Decimal { moneyIn - spent }
 }
 
 extension MoneyCalculator {
 
-    /// One summary per calendar month that has a deposit or a spend, newest
-    /// first.
+    /// One summary per calendar month with any transaction, newest first.
     ///
     /// Moving money between a pot and Unallocated never leaves the account,
-    /// so `takeFromPot` / `moveToPot` are ignored. A month with only such
-    /// moves has no row.
+    /// so `takeFromPot` / `moveToPot` don't count as money in or spent;
+    /// they only change `savedToPots`.
     static func monthlySummaries(
         _ transactions: [TransactionSnapshot],
         calendar: Calendar = .current
     ) -> [MonthSummary] {
-        var totals: [Date: (moneyIn: Decimal, spent: Decimal)] = [:]
+        var totals: [Date: (moneyIn: Decimal, spent: Decimal, savedToPots: Decimal)] = [:]
 
         for transaction in transactions {
-            guard transaction.kind == .addMoney || transaction.kind == .spend,
-                  let month = calendar.dateInterval(of: .month, for: transaction.date)?.start
-            else { continue }
+            guard let month = calendar.dateInterval(of: .month, for: transaction.date)?.start else { continue }
 
-            var entry = totals[month] ?? (moneyIn: 0, spent: 0)
-            if transaction.kind == .addMoney {
+            var entry = totals[month] ?? (moneyIn: 0, spent: 0, savedToPots: 0)
+            switch transaction.kind {
+            case .addMoney:
                 entry.moneyIn += transaction.amount
-            } else {
+            case .spend:
                 entry.spent += transaction.amount
+            case .moveToPot:
+                entry.savedToPots += transaction.amount
+            case .takeFromPot:
+                entry.savedToPots -= transaction.amount
             }
+            entry.savedToPots += transaction.allocations.reduce(Decimal.zero) { $0 + $1.amount }
             totals[month] = entry
         }
 
         return totals
-            .map { MonthSummary(month: $0.key, moneyIn: $0.value.moneyIn, spent: $0.value.spent) }
+            .map {
+                MonthSummary(
+                    month: $0.key,
+                    moneyIn: $0.value.moneyIn,
+                    spent: $0.value.spent,
+                    savedToPots: $0.value.savedToPots
+                )
+            }
             .sorted { $0.month > $1.month }
     }
 

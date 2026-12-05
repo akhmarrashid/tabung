@@ -1,9 +1,14 @@
 import SwiftUI
+import Charts
 
-/// Money in, spent and net for each month, newest first.
+/// Money in, spent, net and saved into pots for each month, newest first,
+/// with a chart of money in against spending for the latest months.
 struct MonthlySummaryView: View {
     let summaries: [MonthSummary]
     @Environment(\.dismiss) private var dismiss
+
+    /// How many months the chart shows.
+    private let chartMonths = 6
 
     var body: some View {
         NavigationStack {
@@ -12,27 +17,23 @@ struct MonthlySummaryView: View {
                     ContentUnavailableView(
                         "No months yet",
                         systemImage: "calendar",
-                        description: Text("Deposits and spending will be summed up here by month.")
+                        description: Text("Deposits, spending and savings will be summed up here by month.")
                     )
                 } else {
-                    List(summaries, id: \.month) { summary in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text(title(for: summary.month))
-                                    .font(.headline)
-                                Spacer()
-                                Text(signed(summary.net))
-                                    .font(.headline)
-                                    .monospacedDigit()
-                                    .foregroundStyle(summary.net < 0 ? Color.red : Color.green)
-                            }
-                            HStack {
-                                figure("Money in", summary.moneyIn)
-                                Spacer()
-                                figure("Spent", summary.spent)
+                    List {
+                        Section {
+                            chart
+                                .frame(height: 190)
+                                .padding(.vertical, 8)
+                        } footer: {
+                            Text("The last \(min(summaries.count, chartMonths)) months with activity. Moves between pots and Unallocated never leave the account, so they only count towards “Into pots”.")
+                        }
+
+                        Section {
+                            ForEach(summaries, id: \.month) { summary in
+                                monthRow(summary)
                             }
                         }
-                        .padding(.vertical, 4)
                     }
                 }
             }
@@ -46,10 +47,78 @@ struct MonthlySummaryView: View {
         }
     }
 
-    private func figure(_ label: String, _ amount: Decimal) -> some View {
+    // MARK: - Chart
+
+    private struct ChartBar: Identifiable {
+        let month: Date
+        let series: String
+        let amount: Double
+        var id: String { "\(month.timeIntervalSince1970)-\(series)" }
+    }
+
+    /// Oldest to newest, two bars per month. Doubles are for drawing only;
+    /// every figure shown as text still comes from the Decimal totals.
+    private var bars: [ChartBar] {
+        summaries.prefix(chartMonths).reversed().flatMap { summary in
+            [
+                ChartBar(month: summary.month, series: "Money in", amount: double(summary.moneyIn)),
+                ChartBar(month: summary.month, series: "Spent", amount: double(summary.spent))
+            ]
+        }
+    }
+
+    private var chart: some View {
+        Chart(bars) { bar in
+            BarMark(
+                x: .value("Month", bar.month, unit: .month),
+                y: .value("Amount", bar.amount)
+            )
+            .foregroundStyle(by: .value("Type", bar.series))
+            .position(by: .value("Type", bar.series))
+        }
+        .chartForegroundStyleScale(["Money in": Color.green, "Spent": Color.red])
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .month)) { _ in
+                AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)
+            }
+        }
+        .chartLegend(position: .top, alignment: .leading)
+    }
+
+    private func double(_ amount: Decimal) -> Double {
+        NSDecimalNumber(decimal: amount).doubleValue
+    }
+
+    // MARK: - Rows
+
+    private func monthRow(_ summary: MonthSummary) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title(for: summary.month))
+                    .font(.headline)
+                Spacer()
+                Text(signed(summary.net))
+                    .font(.headline)
+                    .monospacedDigit()
+                    .foregroundStyle(summary.net < 0 ? Color.red : Color.green)
+            }
+            HStack(alignment: .top) {
+                figure("Money in", summary.moneyIn)
+                Spacer()
+                figure("Spent", summary.spent)
+                Spacer()
+                figure("Into pots", summary.savedToPots, signed: true)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func figure(_ label: String, _ amount: Decimal, signed showSign: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(.secondary)
-            Text(Money.format(amount)).font(.subheadline).monospacedDigit()
+            Text(showSign ? signed(amount) : Money.format(amount))
+                .font(.subheadline)
+                .monospacedDigit()
         }
     }
 

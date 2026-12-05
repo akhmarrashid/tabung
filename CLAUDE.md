@@ -12,7 +12,8 @@ xcodegen generate
 xcodebuild -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
-# Run unit tests (TabungTests: domain math, PotPace, TransactionFilter, TransactionEditing, PotDeletion, AccountEditing)
+# Run unit tests (TabungTests: domain math, PotPace, PotDeadline, PotHistory, SplitSuggestion, MonthlySummary,
+# TransactionFilter, TransactionEditing, PotDeletion, PotTransfer, PotSpending, AccountEditing, AccountReconciling, CSV)
 xcodebuild test -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
@@ -38,6 +39,11 @@ The codebase has a strict two-layer split:
 - `Models.swift`: Value-type snapshots (`AccountSnapshot`, `PotSnapshot`, `TransactionSnapshot`, `AllocationItem`) used exclusively by the calculator. No SwiftData or SwiftUI imports.
 - `MoneyCalculator.swift`: All balance math: `potBalance`, `accountBalance`, `unallocatedBalance`, `totalAllocated`, `potPace` (money to go, recent monthly rate, months to target), plus `violations` / `newViolations` for checking edits. This is intentionally portable for a future Android/KMP port.
 - `TransactionFilter.swift`: kind / pot / text-and-amount search used by the Transactions list.
+- `MonthlySummary.swift`: per-month money in, spent and net saved into pots (Monthly Summary sheet), plus `topUpAmount`.
+- `PotDeadline.swift`: months left until a pot's target date and the monthly amount needed to get there.
+- `PotHistory.swift`: one pot's transactions with the change and running balance after each (pot detail screen).
+- `SplitSuggestion.swift`: `repeatSplit` fits the previous deposit's pot split to a new amount ("Last split" on Add Money).
+- `Reconciliation.swift`: `balanceAdjustment` works out the deposit or spend that makes Tabung's balance match the bank's.
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:
 - `Account`, `Pot`, `Transaction`, `Allocation` are the persisted entities.
@@ -50,6 +56,12 @@ The codebase has a strict two-layer split:
 **Deleting pots:** Goes through `Sources/Models/PotDeletion.swift`. Any money left in the pot moves back to Unallocated through a `takeFromPot` transaction ("Closed pot: …"). A pot with history is archived (`isArchived`), not removed, so past transactions keep its name and allocations. A pot with no history is removed. UI lists use `Account.activePots`; balance math still uses `Account.pots`. `TransactionEditing` refuses any edit that would change an archived pot's balance from zero.
 
 **Editing accounts:** Goes through `Sources/Models/AccountEditing.swift`. Name, bank, icon and colour are cosmetic. A new `initialBalance` is checked with the same `TransactionEditing.check` and refused if it would push Unallocated below zero. Deleting an account cascades to its pots, transactions and allocations; the UI confirms with the counts first.
+
+**Matching the bank:** Goes through `Sources/Models/AccountReconciling.swift`. The difference between Tabung's balance and the bank's is added as one "Balance adjustment" transaction (a deposit to Unallocated, or a spend from it). A spend bigger than Unallocated is refused. Never set a balance directly.
+
+**Spending from a pot:** Goes through `Sources/Models/PotSpending.swift`, which saves a `takeFromPot` and a `spend` of the same amount together, so spending still comes from Unallocated. `EntryKind.spendFromPot` is a form-only shortcut for it; there is no stored kind. Moving money between two pots works the same way through `PotTransfer`.
+
+**App lock:** Optional Face ID / Touch ID / passcode lock in `Sources/Features/Settings/AppLock.swift`, toggled in Settings (`@AppStorage("appLockEnabled")`) and enforced by `RootTabView` on launch and on return from the background. The Face ID usage string is `INFOPLIST_KEY_NSFaceIDUsageDescription` in `project.yml`; removing it makes Face ID crash the app.
 
 ## Money Model
 

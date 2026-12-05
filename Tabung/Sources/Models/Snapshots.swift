@@ -39,6 +39,16 @@ extension Pot {
             asOf: now
         )
     }
+
+    /// Transactions that moved money into or out of this pot, newest first,
+    /// with the pot's balance after each. Same-day transactions are ordered
+    /// by when they were recorded.
+    var history: [PotHistoryEntry] {
+        let transactions = (account?.transactions ?? [])
+            .sorted { ($0.date, $0.createdAt) < ($1.date, $1.createdAt) }
+            .map(\.snapshot)
+        return MoneyCalculator.potHistory(potId: id, transactions: transactions)
+    }
 }
 
 extension Transaction {

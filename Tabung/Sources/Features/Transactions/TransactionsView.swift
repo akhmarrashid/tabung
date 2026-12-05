@@ -3,7 +3,8 @@ import SwiftData
 
 /// Every transaction, newest first, grouped by day.
 /// Search by note, pot or amount, and filter by kind or pot from the toolbar.
-/// Tap a row to edit it; swipe left to edit or delete.
+/// Tap a row to edit it; swipe left to edit or delete, or right to repeat
+/// it today. Long-press for the same actions.
 struct TransactionsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Transaction.date, order: .reverse) private var transactions: [Transaction]
@@ -13,6 +14,7 @@ struct TransactionsView: View {
     @State private var showingSummary = false
 
     @State private var editingTransaction: Transaction?
+    @State private var repeatingTransaction: Transaction?
     @State private var pendingDelete: Transaction?
     @State private var deleteError: String?
 
@@ -77,6 +79,9 @@ struct TransactionsView: View {
             }
             .sheet(item: $editingTransaction) { transaction in
                 TransactionEntryView(editing: transaction)
+            }
+            .sheet(item: $repeatingTransaction) { transaction in
+                TransactionEntryView(repeating: transaction)
             }
             .confirmationDialog(
                 "Delete this transaction?",
@@ -162,6 +167,35 @@ struct TransactionsView: View {
                 Label("Edit", systemImage: "pencil")
             }
             .tint(.blue)
+        }
+        .swipeActions(edge: .leading) {
+            if EntryKind.canRepeat(transaction) {
+                Button {
+                    repeatingTransaction = transaction
+                } label: {
+                    Label("Repeat", systemImage: "arrow.clockwise")
+                }
+                .tint(.green)
+            }
+        }
+        .contextMenu {
+            Button {
+                editingTransaction = transaction
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            if EntryKind.canRepeat(transaction) {
+                Button {
+                    repeatingTransaction = transaction
+                } label: {
+                    Label("Repeat today", systemImage: "arrow.clockwise")
+                }
+            }
+            Button(role: .destructive) {
+                pendingDelete = transaction
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
         }
     }
 

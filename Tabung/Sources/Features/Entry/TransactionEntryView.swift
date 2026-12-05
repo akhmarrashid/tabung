@@ -12,10 +12,14 @@ import SwiftData
 /// The same form edits an existing transaction (`init(editing:)`): fields
 /// are pre-filled, the account is locked, and saving goes through
 /// `TransactionEditing`, which refuses changes that would break a balance.
+///
+/// `init(repeating:)` starts a new transaction pre-filled from an old one
+/// (amount, note, account, pot and split), dated today.
 struct TransactionEntryView: View {
     let kind: EntryKind
     private let preselectedAccountID: UUID?
     private let editing: Transaction?
+    private let template: Transaction?
     private let preselectedPotID: UUID?
     private let suggestedAmount: Decimal?
 
@@ -30,6 +34,7 @@ struct TransactionEntryView: View {
         self.preselectedPotID = preselectedPotID
         self.suggestedAmount = suggestedAmount
         self.editing = nil
+        self.template = nil
     }
 
     init(editing transaction: Transaction) {
@@ -38,6 +43,16 @@ struct TransactionEntryView: View {
         self.preselectedPotID = nil
         self.suggestedAmount = nil
         self.editing = transaction
+        self.template = nil
+    }
+
+    init(repeating transaction: Transaction) {
+        self.kind = EntryKind(repeating: transaction)
+        self.preselectedAccountID = transaction.account?.id
+        self.preselectedPotID = nil
+        self.suggestedAmount = nil
+        self.editing = nil
+        self.template = transaction
     }
 
     @Environment(\.modelContext) private var context
@@ -75,7 +90,7 @@ struct TransactionEntryView: View {
                     .padding(.vertical, 4)
                 }
 
-                Section(kind.needsPot ? "Details" : "From account") {
+                Section {
                     Picker("Account", selection: $selectedAccountID) {
                         ForEach(accounts) { account in
                             Text(account.name).tag(account.id as UUID?)
@@ -83,7 +98,7 @@ struct TransactionEntryView: View {
                     }
                     .disabled(isEditing)
                     if kind.needsPot {
-                        Picker(kind == .takeFromPot ? "From pot" : "To pot", selection: $selectedPotID) {
+                        Picker(kind.takesFromPot ? "From pot" : "To pot", selection: $selectedPotID) {
                             ForEach(currentAccountPots) { pot in
                                 Text(potLabel(pot)).tag(pot.id as UUID?)
                             }
@@ -91,6 +106,12 @@ struct TransactionEntryView: View {
                     }
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                     TextField("Note", text: $note)
+                } header: {
+                    Text(kind.needsPot ? "Details" : "From account")
+                } footer: {
+                    if kind == .spendFromPot, let pot = currentPot {
+                        Text("The money comes out of \(pot.name) (\(Money.format(pot.currentAmount)) saved). Unallocated stays the same.")
+                    }
                 }
 
                 if kind.allocatesToPots && !currentAccountPots.isEmpty {
@@ -100,11 +121,21 @@ struct TransactionEntryView: View {
                         }
                         unallocatedRow
                     } header: {
-                        HStack {
+                        HStack(spacing: 14) {
                             Text("Allocate to pots")
                             Spacer()
+                            if lastSplitDeposit != nil {
+                                Button("Last split") { applyLastSplit() }
+                                    .font(.caption.weight(.semibold))
+                                    .buttonStyle(.borderless)
+                            }
                             Button("Even split") { applyEvenSplit() }
                                 .font(.caption.weight(.semibold))
+                                .buttonStyle(.borderless)
+                        }
+                    } footer: {
+                        if let lastSplitDeposit {
+                            Text("Last split copies \(lastSplitDescription(lastSplitDeposit)).")
                         }
                     }
                 }
@@ -159,12 +190,15 @@ struct TransactionEntryView: View {
     }
 
     /// Active pots, plus any deleted pot the transaction being edited
-    /// already uses, so its existing split or pot still shows up.
+    /// already uses, so its existing split or pot still shows up. In the
+    /// order chosen in the Accounts tab, like everywhere else.
     private var currentAccountPots: [Pot] {
         guard let account = currentAccount else { return [] }
         return account.pots
             .filter { !$0.isArchived || isUsedByEditing($0) }
-            .sorted { $0.createdAt < $1.createdAt }
+            .sorted {
+                $0.sortOrder != $1.sortOrder ? $0.sortOrder < $1.sortOrder : $0.createdAt < $1.createdAt
+            }
     }
 
     private func isUsedByEditing(_ pot: Pot) -> Bool {
@@ -212,7 +246,7 @@ struct TransactionEntryView: View {
         case .spend:
             guard let account = currentAccount, amount <= account.unallocated else { return false }
             return true
-        case .takeFromPot:
+        case .spendFromPot, .takeFromPot:
             guard let pot = currentPot, amount <= pot.currentAmount else { return false }
             return true
         case .moveToPot:
@@ -232,6 +266,7 @@ struct TransactionEntryView: View {
 
     private func setDefaults() {
         prefillFromEditing()
+        prefillFromTemplate()
         if selectedAccountID == nil { selectedAccountID = preselectedAccountID ?? accounts.first?.id }
         if !didApplySuggestion {
             didApplySuggestion = true
@@ -262,6 +297,23 @@ struct TransactionEntryView: View {
         selectedPotID = editing.relatedPot?.id
         for allocation in editing.allocations {
             guard let pot = allocation.pot else { continue }
+            splitTexts[pot.id] = Money.plain(allocation.amount)
+        }
+    }
+
+    /// Copies the transaction being repeated into the form, once. The date
+    /// stays today, and deleted pots are left out.
+    private func prefillFromTemplate() {
+        guard let template, !didPrefill else { return }
+        didPrefill = true
+        amountText = Money.plain(template.amount)
+        note = template.note
+        selectedAccountID = template.account?.id
+        if let pot = template.relatedPot, !pot.isArchived {
+            selectedPotID = pot.id
+        }
+        for allocation in template.allocations {
+            guard let pot = allocation.pot, !pot.isArchived else { continue }
             splitTexts[pot.id] = Money.plain(allocation.amount)
         }
     }
@@ -308,6 +360,44 @@ struct TransactionEntryView: View {
         )
     }
 
+    /// The deposit "Last split" copies, if this account has one.
+    private var lastSplitDeposit: Transaction? {
+        guard kind.allocatesToPots else { return nil }
+        return currentAccount?.lastSplitDeposit(excluding: editing?.id)
+    }
+
+    /// e.g. "Salary (RM 8,000.00): Car RM 2,000.00, House RM 2,000.00".
+    private func lastSplitDescription(_ deposit: Transaction) -> String {
+        let name = deposit.note.isEmpty ? "the last deposit" : deposit.note
+        let parts = deposit.allocations.compactMap { allocation -> String? in
+            guard let pot = allocation.pot, !pot.isArchived, allocation.amount > 0 else { return nil }
+            return "\(pot.name) \(Money.format(allocation.amount))"
+        }
+        return "\(name) (\(Money.format(deposit.amount))): \(parts.joined(separator: ", "))"
+    }
+
+    /// Fills the split from the last deposit, fitted to the amount typed.
+    /// With no amount typed yet, the last deposit's amount is used too.
+    private func applyLastSplit() {
+        guard let deposit = lastSplitDeposit else { return }
+        if (parsedAmount ?? 0) <= 0 {
+            amountText = Money.plain(deposit.amount)
+        }
+        guard let amount = parsedAmount, amount > 0 else { return }
+
+        let activeIDs = Set(currentAccountPots.filter { !$0.isArchived }.map(\.id))
+        let previous = deposit.snapshot.allocations.filter { activeIDs.contains($0.potId) }
+        let split = MoneyCalculator.repeatSplit(previous, of: deposit.amount, for: amount)
+
+        // Deleted pots keep whatever the transaction being edited gave them.
+        for pot in currentAccountPots where !pot.isArchived {
+            splitTexts[pot.id] = ""
+        }
+        for item in split {
+            splitTexts[item.potId] = Money.plain(item.amount)
+        }
+    }
+
     private func applyEvenSplit() {
         guard let amount = parsedAmount, amount > 0 else { return }
         let pots = currentAccountPots.filter { !$0.isArchived }
@@ -334,12 +424,16 @@ struct TransactionEntryView: View {
 
         if kind.needsPot {
             guard let pot = currentPot else { return }
-            if kind == .takeFromPot, amount > pot.currentAmount {
+            if kind.takesFromPot, amount > pot.currentAmount {
                 alertMessage = "There's only \(Money.format(pot.currentAmount)) in \(pot.name)."
                 return
             }
             if kind == .moveToPot, amount > account.unallocated {
                 alertMessage = "There's only \(Money.format(account.unallocated)) unallocated."
+                return
+            }
+            if kind == .spendFromPot {
+                spendFromPot(pot, amount: amount)
                 return
             }
         }
@@ -364,6 +458,17 @@ struct TransactionEntryView: View {
         context.insert(transaction)
         try? context.save()
         dismiss()
+    }
+
+    /// Spend From Pot is saved as two transactions through `PotSpending`.
+    private func spendFromPot(_ pot: Pot, amount: Decimal) {
+        do {
+            try PotSpending.spend(amount, from: pot, note: note, date: date, in: context)
+            dismiss()
+        } catch {
+            alertTitle = "Can't save"
+            alertMessage = error.localizedDescription
+        }
     }
 
     private func saveEdit(_ transaction: Transaction, amount: Decimal) {

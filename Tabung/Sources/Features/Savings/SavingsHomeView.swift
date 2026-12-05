@@ -46,35 +46,44 @@ struct SavingsHomeView: View {
                         ForEach(accounts) { account in
                             Section {
                                 ForEach(account.activePots) { pot in
-                                    PotRow(pot: pot)
-                                        .swipeActions(edge: .leading) {
-                                            if pot.suggestedTopUp > 0 {
-                                                Button { topUp(pot) } label: {
-                                                    Label("Top up", systemImage: "arrow.right.circle.fill")
-                                                }
-                                                .tint(pot.themeColor)
+                                    NavigationLink {
+                                        PotDetailView(pot: pot)
+                                    } label: {
+                                        PotRow(pot: pot)
+                                    }
+                                    .swipeActions(edge: .leading) {
+                                        if pot.suggestedTopUp > 0 {
+                                            Button { topUp(pot) } label: {
+                                                Label("Top up", systemImage: "arrow.right.circle.fill")
+                                            }
+                                            .tint(pot.themeColor)
+                                        }
+                                    }
+                                    .swipeActions(edge: .trailing) {
+                                        if account.activePots.count > 1 {
+                                            Button { transfer(from: pot) } label: {
+                                                Label("Move", systemImage: "arrow.left.arrow.right")
+                                            }
+                                            .tint(.indigo)
+                                        }
+                                    }
+                                    .contextMenu {
+                                        if pot.currentAmount > 0 {
+                                            Button { spend(from: pot) } label: {
+                                                Label("Spend from pot", systemImage: "cart.badge.minus")
                                             }
                                         }
-                                        .swipeActions(edge: .trailing) {
-                                            if account.activePots.count > 1 {
-                                                Button { transfer(from: pot) } label: {
-                                                    Label("Move", systemImage: "arrow.left.arrow.right")
-                                                }
-                                                .tint(.indigo)
+                                        if account.activePots.count > 1 {
+                                            Button { transfer(from: pot) } label: {
+                                                Label("Move to another pot", systemImage: "arrow.left.arrow.right")
                                             }
                                         }
-                                        .contextMenu {
-                                            if account.activePots.count > 1 {
-                                                Button { transfer(from: pot) } label: {
-                                                    Label("Move to another pot", systemImage: "arrow.left.arrow.right")
-                                                }
-                                            }
-                                            if pot.suggestedTopUp > 0 {
-                                                Button { topUp(pot) } label: {
-                                                    Label("Top up to target", systemImage: "arrow.right.circle")
-                                                }
+                                        if pot.suggestedTopUp > 0 {
+                                            Button { topUp(pot) } label: {
+                                                Label("Top up to target", systemImage: "arrow.right.circle")
                                             }
                                         }
+                                    }
                                 }
                                 unallocatedRow(for: account)
                             } header: {
@@ -131,6 +140,14 @@ struct SavingsHomeView: View {
     private func transfer(from pot: Pot) {
         guard let account = pot.account else { return }
         transferRequest = TransferRequest(account: account, sourcePotID: pot.id)
+    }
+
+    /// Opens Spend From Pot with `pot` chosen.
+    private func spend(from pot: Pot) {
+        entryAccountID = pot.account?.id
+        entryPotID = pot.id
+        entryAmount = nil
+        activeEntry = .spendFromPot
     }
 
     /// Opens Move Into Pot for `pot` with the amount it still needs.

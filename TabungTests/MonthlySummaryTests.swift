@@ -55,14 +55,42 @@ final class MonthlySummaryTests: XCTestCase {
         XCTAssertEqual(summaries.first?.net, d("-150.50"))
     }
 
-    func testPotTransfersAreIgnored() {
+    func testPotMovesCountAsSavingsNotMoneyInOrSpent() {
         let summaries = MoneyCalculator.monthlySummaries([
             tx(.moveToPot, "400", on: date(2026, 7, 5)),
             tx(.takeFromPot, "100", on: date(2026, 7, 6)),
             tx(.addMoney, "50", on: date(2026, 8, 1))
         ], calendar: calendar)
-        XCTAssertEqual(summaries.count, 1)
+        XCTAssertEqual(summaries.count, 2)
         XCTAssertEqual(summaries[0].moneyIn, d("50"))
+        XCTAssertEqual(summaries[0].savedToPots, 0)
+        XCTAssertEqual(summaries[1].moneyIn, 0)
+        XCTAssertEqual(summaries[1].spent, 0)
+        XCTAssertEqual(summaries[1].savedToPots, d("300"))
+    }
+
+    func testDepositSplitsCountAsSaved() {
+        let salary = TransactionSnapshot(
+            id: UUID(), kind: .addMoney, amount: d("8000"), date: date(2026, 9, 1), note: "Salary",
+            relatedPotId: nil,
+            allocations: [AllocationItem(potId: pot, amount: d("2000")), AllocationItem(potId: UUID(), amount: d("1500.50"))]
+        )
+        let summaries = MoneyCalculator.monthlySummaries([
+            salary,
+            tx(.takeFromPot, "500", on: date(2026, 9, 20)),
+            tx(.spend, "500", on: date(2026, 9, 20))
+        ], calendar: calendar)
+        XCTAssertEqual(summaries.count, 1)
+        XCTAssertEqual(summaries[0].moneyIn, d("8000"))
+        XCTAssertEqual(summaries[0].spent, d("500"))
+        XCTAssertEqual(summaries[0].savedToPots, d("3000.50"))
+    }
+
+    func testSavedToPotsCanBeNegative() {
+        let summaries = MoneyCalculator.monthlySummaries([
+            tx(.takeFromPot, "250", on: date(2026, 10, 3))
+        ], calendar: calendar)
+        XCTAssertEqual(summaries.first?.savedToPots, d("-250"))
     }
 
     func testMonthBoundariesUseTheCalendar() {
