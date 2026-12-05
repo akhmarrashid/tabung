@@ -60,6 +60,8 @@ The codebase has a strict two-layer split:
 
 **Spending from a pot:** Goes through `Sources/Models/PotSpending.swift`, which saves a `takeFromPot` and a `spend` of the same amount together, so spending still comes from Unallocated. `EntryKind.spendFromPot` is a form-only shortcut for it; there is no stored kind. Moving money between two pots works the same way through `PotTransfer`.
 
+**App lock:** Optional Face ID / Touch ID / passcode lock in `Sources/Features/Settings/AppLock.swift`, toggled in Settings (`@AppStorage("appLockEnabled")`) and enforced by `RootTabView` on launch and on return from the background. The Face ID usage string is `INFOPLIST_KEY_NSFaceIDUsageDescription` in `project.yml`; removing it makes Face ID crash the app.
+
 ## Money Model
 
 | Transaction kind | Effect |
