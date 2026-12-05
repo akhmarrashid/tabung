@@ -90,7 +90,7 @@ struct TransactionEntryView: View {
                     .padding(.vertical, 4)
                 }
 
-                Section(kind.needsPot ? "Details" : "From account") {
+                Section {
                     Picker("Account", selection: $selectedAccountID) {
                         ForEach(accounts) { account in
                             Text(account.name).tag(account.id as UUID?)
@@ -98,7 +98,7 @@ struct TransactionEntryView: View {
                     }
                     .disabled(isEditing)
                     if kind.needsPot {
-                        Picker(kind == .takeFromPot ? "From pot" : "To pot", selection: $selectedPotID) {
+                        Picker(kind.takesFromPot ? "From pot" : "To pot", selection: $selectedPotID) {
                             ForEach(currentAccountPots) { pot in
                                 Text(potLabel(pot)).tag(pot.id as UUID?)
                             }
@@ -106,6 +106,12 @@ struct TransactionEntryView: View {
                     }
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                     TextField("Note", text: $note)
+                } header: {
+                    Text(kind.needsPot ? "Details" : "From account")
+                } footer: {
+                    if kind == .spendFromPot, let pot = currentPot {
+                        Text("The money comes out of \(pot.name) (\(Money.format(pot.currentAmount)) saved). Unallocated stays the same.")
+                    }
                 }
 
                 if kind.allocatesToPots && !currentAccountPots.isEmpty {
@@ -237,7 +243,7 @@ struct TransactionEntryView: View {
         case .spend:
             guard let account = currentAccount, amount <= account.unallocated else { return false }
             return true
-        case .takeFromPot:
+        case .spendFromPot, .takeFromPot:
             guard let pot = currentPot, amount <= pot.currentAmount else { return false }
             return true
         case .moveToPot:
@@ -415,12 +421,16 @@ struct TransactionEntryView: View {
 
         if kind.needsPot {
             guard let pot = currentPot else { return }
-            if kind == .takeFromPot, amount > pot.currentAmount {
+            if kind.takesFromPot, amount > pot.currentAmount {
                 alertMessage = "There's only \(Money.format(pot.currentAmount)) in \(pot.name)."
                 return
             }
             if kind == .moveToPot, amount > account.unallocated {
                 alertMessage = "There's only \(Money.format(account.unallocated)) unallocated."
+                return
+            }
+            if kind == .spendFromPot {
+                spendFromPot(pot, amount: amount)
                 return
             }
         }
@@ -445,6 +455,17 @@ struct TransactionEntryView: View {
         context.insert(transaction)
         try? context.save()
         dismiss()
+    }
+
+    /// Spend From Pot is saved as two transactions through `PotSpending`.
+    private func spendFromPot(_ pot: Pot, amount: Decimal) {
+        do {
+            try PotSpending.spend(amount, from: pot, note: note, date: date, in: context)
+            dismiss()
+        } catch {
+            alertTitle = "Can't save"
+            alertMessage = error.localizedDescription
+        }
     }
 
     private func saveEdit(_ transaction: Transaction, amount: Decimal) {

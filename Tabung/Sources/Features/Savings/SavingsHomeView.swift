@@ -68,6 +68,11 @@ struct SavingsHomeView: View {
                                         }
                                     }
                                     .contextMenu {
+                                        if pot.currentAmount > 0 {
+                                            Button { spend(from: pot) } label: {
+                                                Label("Spend from pot", systemImage: "cart.badge.minus")
+                                            }
+                                        }
                                         if account.activePots.count > 1 {
                                             Button { transfer(from: pot) } label: {
                                                 Label("Move to another pot", systemImage: "arrow.left.arrow.right")
@@ -135,6 +140,14 @@ struct SavingsHomeView: View {
     private func transfer(from pot: Pot) {
         guard let account = pot.account else { return }
         transferRequest = TransferRequest(account: account, sourcePotID: pot.id)
+    }
+
+    /// Opens Spend From Pot with `pot` chosen.
+    private func spend(from pot: Pot) {
+        entryAccountID = pot.account?.id
+        entryPotID = pot.id
+        entryAmount = nil
+        activeEntry = .spendFromPot
     }
 
     /// Opens Move Into Pot for `pot` with the amount it still needs.

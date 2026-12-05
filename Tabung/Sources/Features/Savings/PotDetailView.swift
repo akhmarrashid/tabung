@@ -81,6 +81,13 @@ struct PotDetailView: View {
     @ViewBuilder
     private var actions: some View {
         Button {
+            activeEntry = .spendFromPot
+        } label: {
+            Label("Spend from pot", systemImage: "cart.badge.minus")
+        }
+        .disabled(pot.currentAmount <= 0)
+
+        Button {
             activeEntry = .moveToPot
         } label: {
             Label("Add from Unallocated", systemImage: "arrow.right.circle")
