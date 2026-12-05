@@ -41,6 +41,7 @@ The codebase has a strict two-layer split:
 - `PotDeadline.swift`: months left until a pot's target date and the monthly amount needed to get there.
 - `PotHistory.swift`: one pot's transactions with the change and running balance after each (pot detail screen).
 - `SplitSuggestion.swift`: `repeatSplit` fits the previous deposit's pot split to a new amount ("Last split" on Add Money).
+- `Reconciliation.swift`: `balanceAdjustment` works out the deposit or spend that makes Tabung's balance match the bank's.
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:
 - `Account`, `Pot`, `Transaction`, `Allocation` are the persisted entities.
@@ -53,6 +54,8 @@ The codebase has a strict two-layer split:
 **Deleting pots:** Goes through `Sources/Models/PotDeletion.swift`. Any money left in the pot moves back to Unallocated through a `takeFromPot` transaction ("Closed pot: …"). A pot with history is archived (`isArchived`), not removed, so past transactions keep its name and allocations. A pot with no history is removed. UI lists use `Account.activePots`; balance math still uses `Account.pots`. `TransactionEditing` refuses any edit that would change an archived pot's balance from zero.
 
 **Editing accounts:** Goes through `Sources/Models/AccountEditing.swift`. Name, bank, icon and colour are cosmetic. A new `initialBalance` is checked with the same `TransactionEditing.check` and refused if it would push Unallocated below zero. Deleting an account cascades to its pots, transactions and allocations; the UI confirms with the counts first.
+
+**Matching the bank:** Goes through `Sources/Models/AccountReconciling.swift`. The difference between Tabung's balance and the bank's is added as one "Balance adjustment" transaction (a deposit to Unallocated, or a spend from it). A spend bigger than Unallocated is refused. Never set a balance directly.
 
 ## Money Model
 

@@ -8,6 +8,7 @@ struct AccountsView: View {
     @State private var editingAccount: Account?
     @State private var newPotForAccount: Account?
     @State private var editingPot: Pot?
+    @State private var reconcilingAccount: Account?
     @State private var activeEntry: EntryKind?
     @State private var entryAccountID: UUID?
 
@@ -42,6 +43,11 @@ struct AccountsView: View {
                                     newPotForAccount = account
                                 } label: {
                                     Label("New pot", systemImage: "plus.circle")
+                                }
+                                Button {
+                                    reconcilingAccount = account
+                                } label: {
+                                    Label("Match bank balance", systemImage: "checkmark.circle")
                                 }
                             } header: {
                                 Text(account.name)
@@ -81,6 +87,9 @@ struct AccountsView: View {
             }
             .sheet(item: $activeEntry) { kind in
                 TransactionEntryView(kind: kind, preselectedAccountID: entryAccountID)
+            }
+            .sheet(item: $reconcilingAccount) { account in
+                ReconcileView(account: account)
             }
         }
     }
