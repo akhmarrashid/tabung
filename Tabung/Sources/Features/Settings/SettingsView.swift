@@ -63,7 +63,7 @@ struct SettingsView: View {
         Binding(
             get: { lockEnabled },
             set: { newValue in
-                Task {
+                Task { @MainActor in
                     let reason = newValue ? "Turn on the app lock." : "Turn off the app lock."
                     if await AppLock.authenticate(reason: reason) {
                         lockEnabled = newValue
