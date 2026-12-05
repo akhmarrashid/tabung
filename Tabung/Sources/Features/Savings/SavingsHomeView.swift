@@ -160,6 +160,9 @@ struct SavingsHomeView: View {
                 Spacer()
             }
             .padding(.vertical, 10)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Total saved")
+            .accessibilityValue("\(Money.format(totalSaved)) of \(Money.format(totalTarget)) target")
         }
     }
 

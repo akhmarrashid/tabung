@@ -19,5 +19,7 @@ struct ProgressRing: View {
                 .rotationEffect(.degrees(-90))
                 .animation(.spring(duration: 0.6), value: progress)
         }
+        // Decorative: the amounts and percentage next to it carry the meaning.
+        .accessibilityHidden(true)
     }
 }
