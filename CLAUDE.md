@@ -13,7 +13,7 @@ xcodebuild -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
 # Run unit tests (TabungTests: domain math, PotPace, PotDeadline, PotHistory, SplitSuggestion, MonthlySummary,
-# TransactionFilter, TransactionEditing, PotDeletion, PotTransfer, PotSpending, AccountEditing, AccountReconciling, CSV)
+# TransactionFilter, TransactionEditing, PotDeletion, PotRestoring, PotTransfer, PotSpending, AccountEditing, AccountReconciling, CSV)
 xcodebuild test -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
@@ -40,6 +40,8 @@ The codebase has a strict two-layer split:
 - `MoneyCalculator.swift`: All balance math: `potBalance`, `accountBalance`, `unallocatedBalance`, `totalAllocated`, `potPace` (money to go, recent monthly rate, months to target), plus `violations` / `newViolations` for checking edits. This is intentionally portable for a future Android/KMP port.
 - `TransactionFilter.swift`: kind / pot / text-and-amount search used by the Transactions list.
 - `MonthlySummary.swift`: per-month money in, spent and net saved into pots (Monthly Summary sheet), plus `topUpAmount`.
+- `TopSpends.swift`: `topSpends` groups a month's spends by note for "Biggest spends" in the Monthly Summary.
+- `TopUpReminderSchedule.swift`: the day-of-month and time for the optional monthly top-up reminder (scheduled by `Features/Settings/TopUpReminder.swift`).
 - `PotDeadline.swift`: months left until a pot's target date and the monthly amount needed to get there.
 - `PotHistory.swift`: one pot's transactions with the change and running balance after each (pot detail screen).
 - `SplitSuggestion.swift`: `repeatSplit` fits the previous deposit's pot split to a new amount ("Last split" on Add Money).
@@ -54,6 +56,8 @@ The codebase has a strict two-layer split:
 **Editing history:** Edits and deletions of past transactions go through `Sources/Models/TransactionEditing.swift`. It tries the change on an `AccountSnapshot` copy first and refuses it if `MoneyCalculator.newViolations` reports a pot or Unallocated pushed below zero (or made more negative). Don't mutate or delete `Transaction`s directly from views.
 
 **Deleting pots:** Goes through `Sources/Models/PotDeletion.swift`. Any money left in the pot moves back to Unallocated through a `takeFromPot` transaction ("Closed pot: …"). A pot with history is archived (`isArchived`), not removed, so past transactions keep its name and allocations. A pot with no history is removed. UI lists use `Account.activePots`; balance math still uses `Account.pots`. `TransactionEditing` refuses any edit that would change an archived pot's balance from zero.
+
+**Restoring pots:** `Sources/Models/PotRestoring.swift` un-archives a deleted pot (Settings → Deleted pots). It writes no transaction; the pot was archived at zero and returns at the end of the list.
 
 **Editing accounts:** Goes through `Sources/Models/AccountEditing.swift`. Name, bank, icon and colour are cosmetic. A new `initialBalance` is checked with the same `TransactionEditing.check` and refused if it would push Unallocated below zero. Deleting an account cascades to its pots, transactions and allocations; the UI confirms with the counts first.
 

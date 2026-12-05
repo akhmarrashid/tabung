@@ -74,7 +74,8 @@ struct TransactionsView: View {
             }
             .sheet(isPresented: $showingSummary) {
                 MonthlySummaryView(
-                    summaries: MoneyCalculator.monthlySummaries(transactions.map(\.snapshot))
+                    summaries: MoneyCalculator.monthlySummaries(transactions.map(\.snapshot)),
+                    transactions: transactions.map(\.snapshot)
                 )
             }
             .sheet(item: $editingTransaction) { transaction in

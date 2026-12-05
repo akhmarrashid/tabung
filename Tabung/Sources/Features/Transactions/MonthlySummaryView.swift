@@ -5,10 +5,14 @@ import Charts
 /// with a chart of money in against spending for the latest months.
 struct MonthlySummaryView: View {
     let summaries: [MonthSummary]
+    /// Every transaction, used to list each month's biggest spends.
+    let transactions: [TransactionSnapshot]
     @Environment(\.dismiss) private var dismiss
 
     /// How many months the chart shows.
     private let chartMonths = 6
+    /// How many spend groups each month lists.
+    private let topSpendCount = 3
 
     var body: some View {
         NavigationStack {
@@ -109,8 +113,32 @@ struct MonthlySummaryView: View {
                 Spacer()
                 figure("Into pots", summary.savedToPots, signed: true)
             }
+            topSpends(for: summary.month)
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private func topSpends(for month: Date) -> some View {
+        let groups = MoneyCalculator.topSpends(transactions, inMonthOf: month, limit: topSpendCount)
+        if !groups.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Biggest spends").font(.caption).foregroundStyle(.secondary)
+                ForEach(groups, id: \.note) { group in
+                    HStack {
+                        Text(group.count > 1 ? "\(label(for: group)) ×\(group.count)" : label(for: group))
+                            .lineLimit(1)
+                        Spacer()
+                        Text(Money.format(group.total)).monospacedDigit()
+                    }
+                    .font(.subheadline)
+                }
+            }
+        }
+    }
+
+    private func label(for group: SpendGroup) -> String {
+        group.note.isEmpty ? "No note" : group.note
     }
 
     private func figure(_ label: String, _ amount: Decimal, signed showSign: Bool = false) -> some View {
