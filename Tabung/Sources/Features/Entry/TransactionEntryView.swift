@@ -190,12 +190,15 @@ struct TransactionEntryView: View {
     }
 
     /// Active pots, plus any deleted pot the transaction being edited
-    /// already uses, so its existing split or pot still shows up.
+    /// already uses, so its existing split or pot still shows up. In the
+    /// order chosen in the Accounts tab, like everywhere else.
     private var currentAccountPots: [Pot] {
         guard let account = currentAccount else { return [] }
         return account.pots
             .filter { !$0.isArchived || isUsedByEditing($0) }
-            .sorted { $0.createdAt < $1.createdAt }
+            .sorted {
+                $0.sortOrder != $1.sortOrder ? $0.sortOrder < $1.sortOrder : $0.createdAt < $1.createdAt
+            }
     }
 
     private func isUsedByEditing(_ pot: Pot) -> Bool {
