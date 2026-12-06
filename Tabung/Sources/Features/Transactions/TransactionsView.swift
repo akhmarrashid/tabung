@@ -12,6 +12,7 @@ struct TransactionsView: View {
 
     @State private var filter = TransactionFilter()
     @State private var showingSummary = false
+    @State private var showingCustomRange = false
 
     @State private var editingTransaction: Transaction?
     @State private var repeatingTransaction: Transaction?
@@ -78,6 +79,9 @@ struct TransactionsView: View {
                     transactions: transactions.map(\.snapshot)
                 )
             }
+            .sheet(isPresented: $showingCustomRange) {
+                DateRangePickerView(initial: filter.dateRange) { filter.dateRange = $0 }
+            }
             .sheet(item: $editingTransaction) { transaction in
                 TransactionEntryView(editing: transaction)
             }
@@ -127,21 +131,44 @@ struct TransactionsView: View {
                         .tag(UUID?.some(pot.id))
                 }
             }
-            if filter.kind != nil || filter.potId != nil {
+            Menu("Date") {
+                dateOption("Any date", range: nil)
+                dateOption("This month", range: .month(containing: .now))
+                dateOption("Last month", range: .month(containing: .now, monthOffset: -1))
+                Button {
+                    showingCustomRange = true
+                } label: {
+                    Label("Custom range…", systemImage: "calendar.badge.clock")
+                }
+            }
+            if filter.kind != nil || filter.potId != nil || filter.dateRange != nil {
                 Button("Clear filters", role: .destructive) {
                     filter.kind = nil
                     filter.potId = nil
+                    filter.dateRange = nil
                 }
             }
         } label: {
             Label(
                 "Filter",
-                systemImage: filter.kind != nil || filter.potId != nil
+                systemImage: filter.kind != nil || filter.potId != nil || filter.dateRange != nil
                     ? "line.3.horizontal.decrease.circle.fill"
                     : "line.3.horizontal.decrease.circle"
             )
         }
         .disabled(transactions.isEmpty)
+    }
+
+    private func dateOption(_ title: String, range: TransactionDateRange?) -> some View {
+        Button {
+            filter.dateRange = range
+        } label: {
+            if filter.dateRange == range {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Text(title)
+            }
+        }
     }
 
     private func row(for transaction: Transaction) -> some View {
@@ -246,5 +273,43 @@ private extension TransactionKind {
         case .takeFromPot: "Moved out of pot"
         case .moveToPot: "Moved into pot"
         }
+    }
+}
+
+/// Pick the first and last day to show in the Transactions list.
+private struct DateRangePickerView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var start: Date
+    @State private var end: Date
+    let onApply: (TransactionDateRange) -> Void
+
+    init(initial: TransactionDateRange?, onApply: @escaping (TransactionDateRange) -> Void) {
+        let range = initial ?? .month(containing: .now)
+        _start = State(initialValue: range.start)
+        _end = State(initialValue: range.end)
+        self.onApply = onApply
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DatePicker("From", selection: $start, displayedComponents: .date)
+                DatePicker("To", selection: $end, in: start..., displayedComponents: .date)
+            }
+            .navigationTitle("Date range")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Apply") {
+                        onApply(TransactionDateRange(start: start, end: end))
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }
