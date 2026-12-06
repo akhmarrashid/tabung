@@ -41,4 +41,22 @@ final class TransactionCSVTests: XCTestCase {
         XCTAssertTrue(lines.contains { $0.contains("\"'=HYPERLINK(\"\"x\"\")\"") && $0.contains("\"12.50\"") })
         XCTAssertFalse(lines.dropFirst().contains { $0.hasPrefix("\"=") })
     }
+
+    func testWriteFileSavesTheCSV() throws {
+        let container = try ModelContainer(
+            for: Account.self, Pot.self, Transaction.self, Allocation.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        SeedData.insert(into: context)
+        try context.save()
+        let all = try context.fetch(FetchDescriptor<Transaction>())
+
+        let url = try TransactionCSV.writeFile(for: all, named: "Tabung-Test-Export.csv")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let text = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertEqual(text, TransactionCSV.build(from: all))
+        XCTAssertEqual(url.lastPathComponent, "Tabung-Test-Export.csv")
+    }
 }
