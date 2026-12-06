@@ -3,6 +3,11 @@ import SwiftUI
 /// The main savings-pot card used on the Savings home screen.
 struct PotRow: View {
     let pot: Pot
+    @AppStorage(Money.hideBalancesKey) private var hideBalances = false
+
+    private func money(_ value: Decimal) -> String {
+        Money.display(value, hidden: hideBalances)
+    }
 
     var body: some View {
         HStack(spacing: 14) {
@@ -20,7 +25,7 @@ struct PotRow: View {
                     .font(.body.weight(.semibold))
                 Text(pot.isComplete
                      ? "Target reached 🎉"
-                     : "\(Money.plain(pot.targetAmount)) target")
+                     : "\(hideBalances ? Money.hiddenPlaceholder : Money.plain(pot.targetAmount)) target")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if !pot.isComplete, pot.targetAmount > 0 {
@@ -40,7 +45,7 @@ struct PotRow: View {
             Spacer()
 
             VStack(alignment: .trailing, spacing: 3) {
-                Text(Money.format(pot.currentAmount))
+                Text(money(pot.currentAmount))
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                 Text("\(Int(pot.targetProgress * 100))%")
@@ -61,11 +66,11 @@ struct PotRow: View {
     /// One VoiceOver sentence for the whole row, so the ring, percentage and
     /// secondary lines aren't read as separate fragments.
     private var spokenSummary: String {
-        var parts = ["\(Money.format(pot.currentAmount)) saved"]
+        var parts = ["\(money(pot.currentAmount)) saved"]
         if pot.isComplete {
             parts.append("target reached")
         } else if pot.targetAmount > 0 {
-            parts.append("\(Int(pot.targetProgress * 100)) percent of \(Money.format(pot.targetAmount)) target")
+            parts.append("\(Int(pot.targetProgress * 100)) percent of \(money(pot.targetAmount)) target")
             parts.append(paceText)
             if let deadlineText { parts.append(deadlineText) }
         }
@@ -78,14 +83,14 @@ struct PotRow: View {
         let when = targetDate.formatted(.dateTime.month(.abbreviated).year())
         if pot.isOverdue { return "Deadline passed (\(when))" }
         guard let monthly = pot.requiredMonthly() else { return nil }
-        return "Need \(Money.format(monthly))/mo by \(when)"
+        return "Need \(money(monthly))/mo by \(when)"
     }
 
     /// e.g. "RM 47,900.00 to go · ~24 mo at RM 2,000.00/mo".
     private var paceText: String {
         let pace = pot.pace()
-        let toGo = "\(Money.format(pace.remaining)) to go"
+        let toGo = "\(money(pace.remaining)) to go"
         guard let months = pace.monthsToTarget, months > 0 else { return toGo }
-        return "\(toGo) · ~\(months) mo at \(Money.format(pace.monthlyRate))/mo"
+        return "\(toGo) · ~\(months) mo at \(money(pace.monthlyRate))/mo"
     }
 }

@@ -5,6 +5,7 @@ import SwiftData
 /// showing each pot with its progress ring, plus the Unallocated amount.
 struct SavingsHomeView: View {
     @Query(sort: \Account.createdAt) private var accounts: [Account]
+    @AppStorage(Money.hideBalancesKey) private var hideBalances = false
     @State private var activeEntry: EntryKind?
     @State private var entryAccountID: UUID?
     @State private var entryPotID: UUID?
@@ -16,6 +17,10 @@ struct SavingsHomeView: View {
         let account: Account
         let sourcePotID: UUID?
         var id: UUID { account.id }
+    }
+
+    private func money(_ value: Decimal) -> String {
+        Money.display(value, hidden: hideBalances)
     }
 
     private var totalSaved: Decimal {
@@ -95,6 +100,16 @@ struct SavingsHomeView: View {
             }
             .navigationTitle("Savings")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        hideBalances.toggle()
+                    } label: {
+                        Label(
+                            hideBalances ? "Show balances" : "Hide balances",
+                            systemImage: hideBalances ? "eye.slash" : "eye"
+                        )
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     addMenu
                 }
@@ -167,10 +182,10 @@ struct SavingsHomeView: View {
                     Text("Total Saved")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    Text(Money.format(totalSaved))
+                    Text(money(totalSaved))
                         .font(.system(size: 30, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                    Text("of \(Money.format(totalTarget)) target")
+                    Text("of \(money(totalTarget)) target")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -179,7 +194,7 @@ struct SavingsHomeView: View {
             .padding(.vertical, 10)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Total saved")
-            .accessibilityValue("\(Money.format(totalSaved)) of \(Money.format(totalTarget)) target")
+            .accessibilityValue("\(money(totalSaved)) of \(money(totalTarget)) target")
         }
     }
 
@@ -189,7 +204,7 @@ struct SavingsHomeView: View {
                 .foregroundStyle(Color(hex: account.colorHex))
             VStack(alignment: .leading, spacing: 1) {
                 Text(account.name).font(.headline)
-                Text("\(account.bankName.isEmpty ? "Account" : account.bankName) · Balance \(Money.format(account.balance))")
+                Text("\(account.bankName.isEmpty ? "Account" : account.bankName) · Balance \(money(account.balance))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -212,7 +227,7 @@ struct SavingsHomeView: View {
                     Text("Available to spend").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(Money.format(account.unallocated))
+                Text(money(account.unallocated))
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)

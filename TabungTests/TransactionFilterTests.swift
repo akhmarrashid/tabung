@@ -80,4 +80,54 @@ final class TransactionFilterTests: XCTestCase {
     func testQueryCombinesWithKind() {
         XCTAssertEqual(notes(TransactionFilter(kind: .takeFromPot, query: "car")), ["Car service"])
     }
+
+    // MARK: - Date range
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+
+    private func tx(on day: Date, note: String) -> TransactionSnapshot {
+        TransactionSnapshot(
+            id: UUID(), kind: .spend, amount: d("10"), date: day, note: note,
+            relatedPotId: nil, allocations: []
+        )
+    }
+
+    func testMonthRangeCoversFirstToLastDay() {
+        let range = TransactionDateRange.month(containing: date(2026, 2, 14), calendar: calendar)
+        XCTAssertTrue(range.contains(date(2026, 2, 1, hour: 0), calendar: calendar))
+        XCTAssertTrue(range.contains(date(2026, 2, 28, hour: 23), calendar: calendar))
+        XCTAssertFalse(range.contains(date(2026, 1, 31, hour: 23), calendar: calendar))
+        XCTAssertFalse(range.contains(date(2026, 3, 1, hour: 0), calendar: calendar))
+    }
+
+    func testLastMonthAcrossYearBoundary() {
+        let range = TransactionDateRange.month(containing: date(2026, 1, 10), monthOffset: -1, calendar: calendar)
+        XCTAssertTrue(range.contains(date(2025, 12, 31), calendar: calendar))
+        XCTAssertTrue(range.contains(date(2025, 12, 1), calendar: calendar))
+        XCTAssertFalse(range.contains(date(2026, 1, 1), calendar: calendar))
+    }
+
+    func testRangeEndsIncludeWholeDayAndIgnoreOrder() {
+        let range = TransactionDateRange(start: date(2026, 5, 20, hour: 18), end: date(2026, 5, 10, hour: 9))
+        XCTAssertTrue(range.contains(date(2026, 5, 10, hour: 0), calendar: calendar))
+        XCTAssertTrue(range.contains(date(2026, 5, 20, hour: 23), calendar: calendar))
+        XCTAssertFalse(range.contains(date(2026, 5, 21, hour: 0), calendar: calendar))
+    }
+
+    func testFilterByDateRange() {
+        let inRange = tx(on: date(2026, 5, 15), note: "In")
+        let outOfRange = tx(on: date(2026, 6, 2), note: "Out")
+        let filter = TransactionFilter(dateRange: .month(containing: date(2026, 5, 1), calendar: calendar))
+        XCTAssertTrue(filter.isActive)
+        XCTAssertTrue(filter.matches(inRange, calendar: calendar))
+        XCTAssertFalse(filter.matches(outOfRange, calendar: calendar))
+    }
 }

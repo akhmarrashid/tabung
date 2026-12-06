@@ -12,6 +12,17 @@ enum Money {
         return formatter.string(from: value as NSDecimalNumber) ?? "RM 0.00"
     }
 
+    /// What to show for an amount: the formatted value, or a mask when the
+    /// user has chosen to hide balances.
+    static func display(_ value: Decimal, hidden: Bool) -> String {
+        hidden ? hiddenPlaceholder : format(value)
+    }
+
+    /// `@AppStorage` key for the "hide balances" switch on the home screen.
+    static let hideBalancesKey = "hideBalances"
+
+    static let hiddenPlaceholder = "RM ••••"
+
     /// Plain, locale-independent decimal ("400.00") — used in inputs & exports.
     static func plain(_ value: Decimal) -> String {
         let formatter = NumberFormatter()
