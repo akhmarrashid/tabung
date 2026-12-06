@@ -12,7 +12,7 @@ xcodegen generate
 xcodebuild -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
-# Run unit tests (TabungTests: domain math, PotPace, PotDeadline, PotHistory, SplitSuggestion, MonthlySummary,
+# Run unit tests (TabungTests: domain math, PotPace, PotDeadline, PotHistory, SplitSuggestion, DeadlineSplit, MonthlySummary,
 # TransactionFilter, TransactionEditing, PotDeletion, PotRestoring, PotTransfer, PotSpending, AccountEditing, AccountReconciling, CSV)
 xcodebuild test -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
@@ -45,6 +45,7 @@ The codebase has a strict two-layer split:
 - `PotDeadline.swift`: months left until a pot's target date and the monthly amount needed to get there.
 - `PotHistory.swift`: one pot's transactions with the change and running balance after each (pot detail screen).
 - `SplitSuggestion.swift`: `repeatSplit` fits the previous deposit's pot split to a new amount ("Last split" on Add Money).
+- `DeadlineSplit.swift`: `deadlineSplit` gives each pot with a target date its monthly need, in list order while the deposit lasts ("On track" on Add Money).
 - `Reconciliation.swift`: `balanceAdjustment` works out the deposit or spend that makes Tabung's balance match the bank's.
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:
