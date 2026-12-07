@@ -26,6 +26,9 @@ final class Pot {
     /// monthly amount needed; it never affects balances.
     var targetDate: Date?
 
+    /// Optional free-text reminder of what the pot is for. Display only.
+    var note: String = ""
+
     var account: Account?
 
     @Relationship(deleteRule: .cascade, inverse: \Allocation.pot)

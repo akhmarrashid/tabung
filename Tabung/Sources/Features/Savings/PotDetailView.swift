@@ -34,6 +34,20 @@ struct PotDetailView: View {
         List {
             Section {
                 PotRow(pot: pot)
+                if !pot.note.isEmpty {
+                    Label(pot.note, systemImage: "note.text")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if pot.isComplete {
+                Section {
+                    Label("Goal reached! \(pot.name) has hit its \(Money.format(pot.targetAmount)) target.", systemImage: "trophy.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.green)
+                        .accessibilityElement(children: .combine)
+                }
             }
 
             Section {
