@@ -7,6 +7,8 @@ struct MonthlySummaryView: View {
     let summaries: [MonthSummary]
     /// Every transaction, used to list each month's biggest spends.
     let transactions: [TransactionSnapshot]
+    /// Pot names by id, to label each month's per-pot savings.
+    let potNames: [UUID: String]
     @Environment(\.dismiss) private var dismiss
 
     /// How many months the chart shows.
@@ -129,9 +131,30 @@ struct MonthlySummaryView: View {
                 Spacer()
                 figure("Into pots", summary.savedToPots, signed: true)
             }
+            potSavings(for: summary.month)
             topSpends(for: summary.month)
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private func potSavings(for month: Date) -> some View {
+        let savings = MoneyCalculator.potSavings(transactions, inMonthOf: month)
+        if !savings.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("By pot").font(.caption).foregroundStyle(.secondary)
+                ForEach(savings, id: \.potId) { saving in
+                    HStack {
+                        Text(potNames[saving.potId] ?? "Deleted pot")
+                            .lineLimit(1)
+                        Spacer()
+                        Text(signed(saving.amount)).monospacedDigit()
+                    }
+                    .font(.subheadline)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
     }
 
     @ViewBuilder

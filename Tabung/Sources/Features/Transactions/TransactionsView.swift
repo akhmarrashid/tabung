@@ -76,7 +76,8 @@ struct TransactionsView: View {
             .sheet(isPresented: $showingSummary) {
                 MonthlySummaryView(
                     summaries: MoneyCalculator.monthlySummaries(transactions.map(\.snapshot)),
-                    transactions: transactions.map(\.snapshot)
+                    transactions: transactions.map(\.snapshot),
+                    potNames: Dictionary(pots.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
                 )
             }
             .sheet(isPresented: $showingCustomRange) {
