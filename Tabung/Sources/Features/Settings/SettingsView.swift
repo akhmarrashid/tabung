@@ -9,6 +9,9 @@ struct SettingsView: View {
     @AppStorage(TopUpReminder.enabledKey) private var reminderEnabled = false
     @AppStorage(TopUpReminder.dayKey) private var reminderDay = TopUpReminderSchedule.defaultDay
     @State private var reminderDenied = false
+    /// The exported file, rebuilt when this screen appears or the history
+    /// changes, never while SwiftUI merely redraws the form.
+    @State private var csvURL: URL?
 
     var body: some View {
         NavigationStack {
@@ -55,10 +58,14 @@ struct SettingsView: View {
                         Label("Deleted pots", systemImage: "archivebox")
                     }
 
-                    ShareLink(item: csvURL) {
+                    if let csvURL, !transactions.isEmpty {
+                        ShareLink(item: csvURL) {
+                            Label("Export transactions (CSV)", systemImage: "square.and.arrow.up")
+                        }
+                    } else {
                         Label("Export transactions (CSV)", systemImage: "square.and.arrow.up")
+                            .foregroundStyle(.secondary)
                     }
-                    .disabled(transactions.isEmpty)
 
                     Button("Reset to demo data", role: .destructive) {
                         showingResetConfirmation = true
@@ -73,6 +80,8 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .task { refreshExport() }
+            .onChange(of: transactions.count) { _, _ in refreshExport() }
             .confirmationDialog(
                 "Reset all data?",
                 isPresented: $showingResetConfirmation,
@@ -121,11 +130,8 @@ struct SettingsView: View {
         )
     }
 
-    private var csvURL: URL {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Tabung-Transactions.csv")
-        try? TransactionCSV.build(from: transactions).write(to: url, atomically: true, encoding: .utf8)
-        return url
+    private func refreshExport() {
+        csvURL = try? TransactionCSV.writeFile(for: transactions)
     }
 
     private func reset() {

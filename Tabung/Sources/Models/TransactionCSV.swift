@@ -57,4 +57,11 @@ enum TransactionCSV {
 
         return lines.joined(separator: "\n")
     }
+
+    /// Writes the CSV to a temporary file and returns its URL.
+    static func writeFile(for transactions: [Transaction], named name: String = "Tabung-Transactions.csv") throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        try build(from: transactions).write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
 }
