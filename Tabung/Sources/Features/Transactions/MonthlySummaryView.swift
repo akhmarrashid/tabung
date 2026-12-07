@@ -14,6 +14,14 @@ struct MonthlySummaryView: View {
     /// How many spend groups each month lists.
     private let topSpendCount = 3
 
+    private var streak: Int {
+        MoneyCalculator.savingsStreak(summaries, asOf: .now)
+    }
+
+    private var streakText: String {
+        "Saving into pots: \(streak) \(streak == 1 ? "month" : "months") in a row"
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -25,6 +33,14 @@ struct MonthlySummaryView: View {
                     )
                 } else {
                     List {
+                        if streak > 0 {
+                            Section {
+                                Label(streakText, systemImage: "flame.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.orange)
+                            }
+                        }
+
                         Section {
                             chart
                                 .frame(height: 190)

@@ -17,6 +17,7 @@ struct PotEditorView: View {
     @State private var targetText = ""
     @State private var hasDeadline = false
     @State private var targetDate = Calendar.current.date(byAdding: .year, value: 1, to: .now) ?? .now
+    @State private var note = ""
     @State private var icon = "star.fill"
     @State private var colorHex = "#FF9500"
     @State private var showingDeleteConfirmation = false
@@ -30,6 +31,7 @@ struct PotEditorView: View {
             _targetText = State(initialValue: pot.targetAmount > 0 ? Money.plain(pot.targetAmount) : "")
             _hasDeadline = State(initialValue: pot.targetDate != nil)
             if let date = pot.targetDate { _targetDate = State(initialValue: date) }
+            _note = State(initialValue: pot.note)
             _icon = State(initialValue: pot.icon)
             _colorHex = State(initialValue: pot.colorHex)
         }
@@ -40,6 +42,8 @@ struct PotEditorView: View {
             Form {
                 Section("Pot") {
                     TextField("Name", text: $name)
+                    TextField("Note (optional)", text: $note, axis: .vertical)
+                        .lineLimit(1...3)
                     HStack {
                         Text("Target")
                         Spacer()
@@ -170,9 +174,11 @@ struct PotEditorView: View {
 
     private func save() {
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let target = max(Money.parse(targetText) ?? 0, 0)
         if let pot {
             pot.name = trimmedName
+            pot.note = trimmedNote
             pot.targetAmount = target
             pot.targetDate = hasDeadline ? targetDate : nil
             pot.icon = icon
@@ -185,6 +191,7 @@ struct PotEditorView: View {
                 colorHex: colorHex
             )
             newPot.targetDate = hasDeadline ? targetDate : nil
+            newPot.note = trimmedNote
             newPot.sortOrder = (account.pots.map(\.sortOrder).max() ?? -1) + 1
             newPot.account = account
             context.insert(newPot)
