@@ -50,6 +50,14 @@ struct PotDetailView: View {
                 }
             }
 
+            if let finish = projectedFinish {
+                Section {
+                    Label("At your recent pace: ~\(finish.formatted(.dateTime.month(.wide).year()))", systemImage: "calendar.badge.clock")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             Section {
                 actions
             }
@@ -88,6 +96,13 @@ struct PotDetailView: View {
         .sheet(item: $editingTransaction) { transaction in
             TransactionEntryView(editing: transaction)
         }
+    }
+
+    /// When the pot should hit its target at its recent pace. Only for pots
+    /// without a target date; those with one show their monthly need instead.
+    private var projectedFinish: Date? {
+        guard pot.targetDate == nil else { return nil }
+        return pot.pace().projectedFinish(asOf: .now)
     }
 
     // MARK: - Actions
