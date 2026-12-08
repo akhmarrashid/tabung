@@ -40,6 +40,8 @@ The codebase has a strict two-layer split:
 - `MoneyCalculator.swift`: All balance math: `potBalance`, `accountBalance`, `unallocatedBalance`, `totalAllocated`, `potPace` (money to go, recent monthly rate, months to target), plus `violations` / `newViolations` for checking edits. This is intentionally portable for a future Android/KMP port.
 - `TransactionFilter.swift`: kind / pot / text-and-amount search used by the Transactions list.
 - `MonthlySummary.swift`: per-month money in, spent and net saved into pots (Monthly Summary sheet), plus `topUpAmount`.
+- `SpendingChange.swift`: `spendingChange` compares a month's spending with the month before (Monthly Summary).
+- `PotProjection.swift`: `PotPace.projectedFinish` turns months-to-target into a date (pot detail).
 - `SavingsStreak.swift`: `savingsStreak` counts consecutive months with net savings into pots (Monthly Summary).
 - `TopSpends.swift`: `topSpends` groups a month's spends by note for "Biggest spends" in the Monthly Summary.
 - `TopUpReminderSchedule.swift`: the day-of-month and time for the optional monthly top-up reminder (scheduled by `Features/Settings/TopUpReminder.swift`).

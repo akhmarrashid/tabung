@@ -131,10 +131,31 @@ struct MonthlySummaryView: View {
                 Spacer()
                 figure("Into pots", summary.savedToPots, signed: true)
             }
+            spendingChange(for: summary.month)
             potSavings(for: summary.month)
             topSpends(for: summary.month)
         }
         .padding(.vertical, 4)
+    }
+
+    /// "Spent RM 50.00 more than last month (+50%)", shown only when the
+    /// month before also has a summary.
+    @ViewBuilder
+    private func spendingChange(for month: Date) -> some View {
+        if let change = MoneyCalculator.spendingChange(in: summaries, forMonthOf: month) {
+            Label(changeText(change), systemImage: change.difference > 0 ? "arrow.up.right" : "arrow.down.right")
+                .font(.caption)
+                .foregroundStyle(change.difference > 0 ? Color.red : change.difference < 0 ? Color.green : Color.secondary)
+        }
+    }
+
+    private func changeText(_ change: SpendingChange) -> String {
+        if change.difference == 0 { return "Spent the same as last month" }
+        let amount = Money.format(abs(change.difference))
+        let direction = change.difference > 0 ? "more" : "less"
+        guard let percent = change.percent else { return "Spent \(amount) \(direction) than last month" }
+        let sign = percent > 0 ? "+" : "−"
+        return "Spent \(amount) \(direction) than last month (\(sign)\(abs(percent))%)"
     }
 
     @ViewBuilder
