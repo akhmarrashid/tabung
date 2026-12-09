@@ -34,12 +34,31 @@ enum Money {
         return formatter.string(from: value as NSDecimalNumber) ?? "0.00"
     }
 
+    /// Reads an amount typed by the user. Accepts an optional "RM", commas and
+    /// spaces, an optional leading "-", digits and at most one ".".
+    ///
+    /// Returns nil for anything else (letters, "1e3", "5abc", a second ".")
+    /// and for more than two decimal places, so a sub-cent amount can never
+    /// be saved.
     static func parse(_ text: String) -> Decimal? {
         let cleaned = text
             .replacingOccurrences(of: "RM", with: "")
             .replacingOccurrences(of: ",", with: "")
             .replacingOccurrences(of: " ", with: "")
-        return Decimal(string: cleaned, locale: Locale(identifier: "en_US_POSIX"))
+        var body = Substring(cleaned)
+        if body.first == "-" { body = body.dropFirst() }
+        let parts = body.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        guard !parts.isEmpty, parts.count <= 2 else { return nil }
+        let whole = String(parts[0])
+        let fraction = parts.count == 2 ? String(parts[1]) : ""
+        guard whole.count + fraction.count > 0,
+              fraction.count <= 2,
+              (whole + fraction).allSatisfy({ $0 >= "0" && $0 <= "9" })
+        else { return nil }
+        let normalised = (cleaned.hasPrefix("-") ? "-" : "")
+            + (whole.isEmpty ? "0" : whole)
+            + (fraction.isEmpty ? "" : "." + fraction)
+        return Decimal(string: normalised, locale: Locale(identifier: "en_US_POSIX"))
     }
 
     static func rounded(_ value: Decimal, scale: Int = 2, mode: Decimal.RoundingMode = .down) -> Decimal {
