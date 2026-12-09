@@ -211,6 +211,13 @@ struct SavingsHomeView: View {
         }
     }
 
+    /// "Available to spend", plus how long it lasts once there is history.
+    private func unallocatedCaption(for account: Account) -> String {
+        guard !hideBalances, let runway = account.runway else { return "Available to spend" }
+        let months = runway.months.formatted(.number.precision(.fractionLength(0...1)))
+        return "Lasts about \(months) \(runway.months == 1 ? "month" : "months") at your usual spending"
+    }
+
     private func unallocatedRow(for account: Account) -> some View {
         Button {
             entryAccountID = account.id
@@ -224,7 +231,7 @@ struct SavingsHomeView: View {
                     .frame(width: 42, height: 42)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Unallocated").font(.subheadline.weight(.semibold))
-                    Text("Available to spend").font(.caption).foregroundStyle(.secondary)
+                    Text(unallocatedCaption(for: account)).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(money(account.unallocated))

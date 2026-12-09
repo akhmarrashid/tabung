@@ -49,6 +49,8 @@ The codebase has a strict two-layer split:
 - `PotHistory.swift`: one pot's transactions with the change and running balance after each (pot detail screen).
 - `SplitSuggestion.swift`: `repeatSplit` fits the previous deposit's pot split to a new amount ("Last split" on Add Money).
 - `DeadlineSplit.swift`: `deadlineSplit` gives each pot with a target date its monthly need, in list order while the deposit lasts ("On track" on Add Money).
+- `Runway.swift`: `runway` estimates how many months Unallocated lasts at the recent average monthly spend (Unallocated row on the home screen).
+- `NoteSuggestions.swift`: `noteSuggestions` ranks past spend notes for the tap-to-fill chips on the spend form.
 - `Reconciliation.swift`: `balanceAdjustment` works out the deposit or spend that makes Tabung's balance match the bank's.
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:
