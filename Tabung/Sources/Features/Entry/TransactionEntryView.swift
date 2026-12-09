@@ -106,6 +106,18 @@ struct TransactionEntryView: View {
                     }
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                     TextField("Note", text: $note)
+                    if !currentNoteSuggestions.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(currentNoteSuggestions, id: \.self) { suggestion in
+                                    Button(suggestion) { note = suggestion }
+                                        .buttonStyle(.bordered)
+                                        .buttonBorderShape(.capsule)
+                                        .controlSize(.small)
+                                }
+                            }
+                        }
+                    }
                 } header: {
                     Text(kind.needsPot ? "Details" : "From account")
                 } footer: {
@@ -209,6 +221,15 @@ struct TransactionEntryView: View {
             .sorted {
                 $0.sortOrder != $1.sortOrder ? $0.sortOrder < $1.sortOrder : $0.createdAt < $1.createdAt
             }
+    }
+
+    /// Past spend notes to tap instead of typing, for new spends only.
+    private var currentNoteSuggestions: [String] {
+        guard !isEditing, kind == .spend || kind == .spendFromPot,
+              let account = currentAccount else { return [] }
+        return MoneyCalculator.noteSuggestions(
+            account.transactions.map(\.snapshot), matching: note
+        )
     }
 
     private func isUsedByEditing(_ pot: Pot) -> Bool {

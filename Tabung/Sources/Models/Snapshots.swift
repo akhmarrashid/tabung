@@ -24,6 +24,15 @@ extension Account {
 
     /// Sum of money sitting inside this account's pots.
     var totalInPots: Decimal { MoneyCalculator.totalAllocated(snapshot) }
+
+    /// How long Unallocated lasts at the recent pace of spending, if known.
+    var runway: Runway? {
+        MoneyCalculator.runway(
+            unallocated: unallocated,
+            summaries: MoneyCalculator.monthlySummaries(transactions.map(\.snapshot)),
+            asOf: .now
+        )
+    }
 }
 
 extension Pot {
