@@ -42,6 +42,7 @@ The codebase has a strict two-layer split:
 - `MonthlySummary.swift`: per-month money in, spent and net saved into pots (Monthly Summary sheet), plus `topUpAmount`.
 - `SpendingChange.swift`: `spendingChange` compares a month's spending with the month before (Monthly Summary).
 - `PotProjection.swift`: `PotPace.projectedFinish` turns months-to-target into a date (pot detail).
+- `SavingsRate.swift`: `MonthSummary.savingsRatePercent` is the share of a month's money in that went into pots (Monthly Summary).
 - `SavingsStreak.swift`: `savingsStreak` counts consecutive months with net savings into pots (Monthly Summary).
 - `TopSpends.swift`: `topSpends` groups a month's spends by note for "Biggest spends" in the Monthly Summary.
 - `TopUpReminderSchedule.swift`: the day-of-month and time for the optional monthly top-up reminder (scheduled by `Features/Settings/TopUpReminder.swift`).
