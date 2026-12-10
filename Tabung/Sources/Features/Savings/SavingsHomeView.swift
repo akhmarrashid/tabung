@@ -6,6 +6,7 @@ import SwiftData
 struct SavingsHomeView: View {
     @Query(sort: \Account.createdAt) private var accounts: [Account]
     @AppStorage(Money.hideBalancesKey) private var hideBalances = false
+    @AppStorage(Money.lowBalanceThresholdKey) private var lowBalanceText = ""
     @State private var activeEntry: EntryKind?
     @State private var entryAccountID: UUID?
     @State private var entryPotID: UUID?
@@ -218,6 +219,13 @@ struct SavingsHomeView: View {
         return "Lasts about \(months) \(runway.months == 1 ? "month" : "months") at your usual spending"
     }
 
+    /// True when the warning is on and Unallocated is below it. Never shown
+    /// while balances are hidden.
+    private func isLow(_ account: Account) -> Bool {
+        guard !hideBalances, let threshold = Money.lowBalanceThreshold(from: lowBalanceText) else { return false }
+        return MoneyCalculator.isLowBalance(unallocated: account.unallocated, threshold: threshold)
+    }
+
     private func unallocatedRow(for account: Account) -> some View {
         Button {
             entryAccountID = account.id
@@ -232,12 +240,17 @@ struct SavingsHomeView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Unallocated").font(.subheadline.weight(.semibold))
                     Text(unallocatedCaption(for: account)).font(.caption).foregroundStyle(.secondary)
+                    if isLow(account) {
+                        Label("Running low", systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.orange)
+                    }
                 }
                 Spacer()
                 Text(money(account.unallocated))
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isLow(account) ? Color.orange : Color.secondary)
             }
             .padding(.vertical, 3)
         }

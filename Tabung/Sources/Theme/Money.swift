@@ -21,6 +21,16 @@ enum Money {
     /// `@AppStorage` key for the "hide balances" switch on the home screen.
     static let hideBalancesKey = "hideBalances"
 
+    /// `@AppStorage` key for the low-Unallocated warning amount, stored as
+    /// `Money.plain` text. Empty means the warning is off.
+    static let lowBalanceThresholdKey = "lowBalanceThreshold"
+
+    /// The warning amount from its stored text, or `nil` when off or invalid.
+    static func lowBalanceThreshold(from stored: String) -> Decimal? {
+        guard let value = parse(stored), value > 0 else { return nil }
+        return value
+    }
+
     static let hiddenPlaceholder = "RM ••••"
 
     /// Plain, locale-independent decimal ("400.00") — used in inputs & exports.
