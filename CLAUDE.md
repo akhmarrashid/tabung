@@ -13,7 +13,7 @@ xcodebuild -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
 # Run unit tests (TabungTests: domain math, PotPace, PotDeadline, PotHistory, SplitSuggestion, DeadlineSplit, MonthlySummary,
-# TransactionFilter, TransactionEditing, PotDeletion, PotRestoring, PotTransfer, PotSpending, AccountEditing, AccountReconciling, CSV)
+# TransactionFilter, TransactionEditing, PotDeletion, PotRestoring, PotTransfer, PotSpending, AccountEditing, AccountReconciling, LedgerCheck, CSV)
 xcodebuild test -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
@@ -52,6 +52,7 @@ The codebase has a strict two-layer split:
 - `DeadlineSplit.swift`: `deadlineSplit` gives each pot with a target date its monthly need, in list order while the deposit lasts ("On track" on Add Money).
 - `Runway.swift`: `runway` estimates how many months Unallocated lasts at the recent average monthly spend (Unallocated row on the home screen).
 - `NoteSuggestions.swift`: `noteSuggestions` ranks past spend notes for the tap-to-fill chips on the spend form.
+- `LedgerCheck.swift`: `ledgerIssues` audits an account's history (negative balances, over-allocated deposits, bad amounts, unknown pots); shown in Settings → Check my data.
 - `Reconciliation.swift`: `balanceAdjustment` works out the deposit or spend that makes Tabung's balance match the bank's.
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:

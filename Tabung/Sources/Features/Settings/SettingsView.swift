@@ -75,6 +75,12 @@ struct SettingsView: View {
                         Label("Deleted pots", systemImage: "archivebox")
                     }
 
+                    NavigationLink {
+                        DataCheckView()
+                    } label: {
+                        Label("Check my data", systemImage: "checkmark.shield")
+                    }
+
                     if let csvURL, !transactions.isEmpty {
                         ShareLink(item: csvURL) {
                             Label("Export transactions (CSV)", systemImage: "square.and.arrow.up")
