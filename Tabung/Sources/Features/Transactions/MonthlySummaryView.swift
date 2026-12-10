@@ -131,11 +131,22 @@ struct MonthlySummaryView: View {
                 Spacer()
                 figure("Into pots", summary.savedToPots, signed: true)
             }
+            savingsRate(for: summary)
             spendingChange(for: summary.month)
             potSavings(for: summary.month)
             topSpends(for: summary.month)
         }
         .padding(.vertical, 4)
+    }
+
+    /// "Saved 40% of money in", shown only when something net went into pots.
+    @ViewBuilder
+    private func savingsRate(for summary: MonthSummary) -> some View {
+        if let percent = summary.savingsRatePercent {
+            Label("Saved \(percent)% of money in", systemImage: "banknote")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 
     /// "Spent RM 50.00 more than last month (+50%)", shown only when the
