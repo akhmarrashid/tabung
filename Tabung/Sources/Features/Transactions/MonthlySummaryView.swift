@@ -2,7 +2,7 @@ import SwiftUI
 import Charts
 
 /// Money in, spent, net and saved into pots for each month, newest first,
-/// with a chart of money in against spending for the latest months.
+/// with a chart of money in, spending and savings for the latest months.
 struct MonthlySummaryView: View {
     let summaries: [MonthSummary]
     /// Every transaction, used to list each month's biggest spends.
@@ -84,7 +84,8 @@ struct MonthlySummaryView: View {
         summaries.prefix(chartMonths).reversed().flatMap { summary in
             [
                 ChartBar(month: summary.month, series: "Money in", amount: double(summary.moneyIn)),
-                ChartBar(month: summary.month, series: "Spent", amount: double(summary.spent))
+                ChartBar(month: summary.month, series: "Spent", amount: double(summary.spent)),
+                ChartBar(month: summary.month, series: "Saved to pots", amount: double(summary.savedToPots))
             ]
         }
     }
@@ -98,7 +99,7 @@ struct MonthlySummaryView: View {
             .foregroundStyle(by: .value("Type", bar.series))
             .position(by: .value("Type", bar.series))
         }
-        .chartForegroundStyleScale(["Money in": Color.green, "Spent": Color.red])
+        .chartForegroundStyleScale(["Money in": Color.green, "Spent": Color.red, "Saved to pots": Color.blue])
         .chartXAxis {
             AxisMarks(values: .stride(by: .month)) { _ in
                 AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)

@@ -116,6 +116,14 @@ struct PotDetailView: View {
         }
         .disabled(pot.currentAmount <= 0)
 
+        if pot.suggestedTopUp > 0 {
+            Button {
+                activeEntry = .moveToPot
+            } label: {
+                Label("Top up to goal (\(Money.format(pot.suggestedTopUp)))", systemImage: "target")
+            }
+        }
+
         Button {
             activeEntry = .moveToPot
         } label: {

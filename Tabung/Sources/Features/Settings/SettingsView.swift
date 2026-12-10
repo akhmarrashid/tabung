@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Query(sort: \Transaction.date) private var transactions: [Transaction]
     @State private var showingResetConfirmation = false
     @AppStorage(AppLock.enabledKey) private var lockEnabled = false
+    @AppStorage(Money.lowBalanceThresholdKey) private var lowBalanceText = ""
     @AppStorage(TopUpReminder.enabledKey) private var reminderEnabled = false
     @AppStorage(TopUpReminder.dayKey) private var reminderDay = TopUpReminderSchedule.defaultDay
     @State private var reminderDenied = false
@@ -29,6 +30,22 @@ struct SettingsView: View {
                     Text(AppLock.isAvailable
                          ? "Asks for \(AppLock.methodName) or your passcode when you open Tabung or come back to it."
                          : "Set up Face ID, Touch ID or a passcode on this device to lock Tabung.")
+                }
+
+                Section {
+                    HStack {
+                        Text("Warn below")
+                        Spacer()
+                        Text("RM").foregroundStyle(.secondary)
+                        TextField("Off", text: $lowBalanceText)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 110)
+                    }
+                } header: {
+                    Text("Low balance")
+                } footer: {
+                    Text("Unallocated turns orange on the Savings screen when it drops below this amount. Leave empty to turn the warning off.")
                 }
 
                 Section {
