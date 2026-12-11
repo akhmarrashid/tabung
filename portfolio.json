@@ -1,0 +1,12 @@
+{
+  "title": "Tabung",
+  "summary": "A native iOS app that splits one bank balance into separate savings pots, so money for a car and money for a house stay apart inside the same account.",
+  "highlights": [
+    "Splits each deposit across pots: evenly, the same as last time, or by target date",
+    "Pot balances are worked out from the transaction history, never typed in",
+    "Money logic lives in a plain Swift module, separate from the UI"
+  ],
+  "stack": ["SwiftUI", "SwiftData", "XcodeGen"],
+  "status": "In development",
+  "order": 1
+}
