@@ -76,3 +76,8 @@ extension Transaction {
         )
     }
 }
+
+extension Account {
+    /// Problems found in this account's history; empty when it is sound.
+    var ledgerIssues: [LedgerIssue] { MoneyCalculator.ledgerIssues(snapshot) }
+}
