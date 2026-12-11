@@ -10,6 +10,7 @@ struct MonthlySummaryView: View {
     /// Pot names by id, to label each month's per-pot savings.
     let potNames: [UUID: String]
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(Money.monthlyBudgetKey) private var budgetText = ""
 
     /// How many months the chart shows.
     private let chartMonths = 6
@@ -132,12 +133,32 @@ struct MonthlySummaryView: View {
                 Spacer()
                 figure("Into pots", summary.savedToPots, signed: true)
             }
+            budgetRow(for: summary)
             savingsRate(for: summary)
             spendingChange(for: summary.month)
             potSavings(for: summary.month)
             topSpends(for: summary.month)
         }
         .padding(.vertical, 4)
+    }
+
+    /// Progress bar of the month's spending against the monthly budget,
+    /// shown only when a budget is set in Settings.
+    @ViewBuilder
+    private func budgetRow(for summary: MonthSummary) -> some View {
+        if let budget = Money.monthlyBudget(from: budgetText),
+           let usage = MoneyCalculator.budgetUsage(spent: summary.spent, budget: budget) {
+            VStack(alignment: .leading, spacing: 4) {
+                ProgressView(value: usage.fraction)
+                    .tint(usage.isOver ? .red : .blue)
+                Text(usage.isOver
+                     ? "\(Money.format(-usage.remaining)) over the \(Money.format(budget)) budget"
+                     : "\(Money.format(usage.remaining)) left of the \(Money.format(budget)) budget")
+                    .font(.caption)
+                    .foregroundStyle(usage.isOver ? Color.red : Color.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
     /// "Saved 40% of money in", shown only when something net went into pots.

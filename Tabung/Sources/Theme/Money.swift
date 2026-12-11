@@ -31,6 +31,16 @@ enum Money {
         return value
     }
 
+    /// `@AppStorage` key for the monthly spending budget, stored as
+    /// `Money.plain` text. Empty means no budget.
+    static let monthlyBudgetKey = "monthlySpendingBudget"
+
+    /// The budget from its stored text, or `nil` when unset or invalid.
+    static func monthlyBudget(from stored: String) -> Decimal? {
+        guard let value = parse(stored), value > 0 else { return nil }
+        return value
+    }
+
     static let hiddenPlaceholder = "RM ••••"
 
     /// Plain, locale-independent decimal ("400.00") — used in inputs & exports.

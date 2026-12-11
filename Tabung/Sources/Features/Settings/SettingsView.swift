@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var showingResetConfirmation = false
     @AppStorage(AppLock.enabledKey) private var lockEnabled = false
     @AppStorage(Money.lowBalanceThresholdKey) private var lowBalanceText = ""
+    @AppStorage(Money.monthlyBudgetKey) private var budgetText = ""
     @AppStorage(TopUpReminder.enabledKey) private var reminderEnabled = false
     @AppStorage(TopUpReminder.dayKey) private var reminderDay = TopUpReminderSchedule.defaultDay
     @State private var reminderDenied = false
@@ -46,6 +47,22 @@ struct SettingsView: View {
                     Text("Low balance")
                 } footer: {
                     Text("Unallocated turns orange on the Savings screen when it drops below this amount. Leave empty to turn the warning off.")
+                }
+
+                Section {
+                    HStack {
+                        Text("Spend up to")
+                        Spacer()
+                        Text("RM").foregroundStyle(.secondary)
+                        TextField("Off", text: $budgetText)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 110)
+                    }
+                } header: {
+                    Text("Monthly budget")
+                } footer: {
+                    Text("Each month in the Monthly Summary shows how much of this you have spent. Leave empty for no budget.")
                 }
 
                 Section {
