@@ -53,6 +53,7 @@ The codebase has a strict two-layer split:
 - `Runway.swift`: `runway` estimates how many months Unallocated lasts at the recent average monthly spend (Unallocated row on the home screen).
 - `NoteSuggestions.swift`: `noteSuggestions` ranks past spend notes for the tap-to-fill chips on the spend form.
 - `LedgerCheck.swift`: `ledgerIssues` audits an account's history (negative balances, over-allocated deposits, bad amounts, unknown pots); shown in Settings → Check my data.
+- `SpendingBudget.swift`: `budgetUsage` compares a month's spending with the optional monthly budget set in Settings (Monthly Summary).
 - `Reconciliation.swift`: `balanceAdjustment` works out the deposit or spend that makes Tabung's balance match the bank's.
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:
