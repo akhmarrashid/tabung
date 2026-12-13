@@ -128,6 +128,18 @@ struct MonthlySummaryView: View {
             }
         }
         .chartLegend(position: .top, alignment: .leading)
+        // The bars are only a picture of the month rows below. Read one
+        // plain sentence per month instead of every bar on its own.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Chart of money in, spent and saved to pots")
+        .accessibilityValue(chartSummary)
+    }
+
+    /// The charted months, oldest first, as spoken text.
+    private var chartSummary: String {
+        summaries.prefix(chartMonths).reversed().map { summary in
+            "\(title(for: summary.month)): money in \(Money.format(summary.moneyIn)), spent \(Money.format(summary.spent)), saved to pots \(Money.format(summary.savedToPots))."
+        }.joined(separator: " ")
     }
 
     private func double(_ amount: Decimal) -> Double {
@@ -147,6 +159,7 @@ struct MonthlySummaryView: View {
                     .monospacedDigit()
                     .foregroundStyle(summary.net < 0 ? Color.red : Color.green)
             }
+            .accessibilityElement(children: .combine)
             HStack(alignment: .top) {
                 figure("Money in", summary.moneyIn)
                 Spacer()
@@ -154,6 +167,7 @@ struct MonthlySummaryView: View {
                 Spacer()
                 figure("Into pots", summary.savedToPots, signed: true)
             }
+            .accessibilityElement(children: .combine)
             budgetRow(for: summary)
             savingsRate(for: summary)
             spendingChange(for: summary.month)
@@ -189,6 +203,7 @@ struct MonthlySummaryView: View {
             Label("Saved \(percent)% of money in", systemImage: "banknote")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .accessibilityElement(children: .combine)
         }
     }
 
@@ -246,6 +261,7 @@ struct MonthlySummaryView: View {
                         Text(Money.format(group.total)).monospacedDigit()
                     }
                     .font(.subheadline)
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
