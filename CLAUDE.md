@@ -46,6 +46,8 @@ The codebase has a strict two-layer split:
 - `SavingsRate.swift`: `MonthSummary.savingsRatePercent` is the share of a month's money in that went into pots (Monthly Summary).
 - `SavingsStreak.swift`: `savingsStreak` counts consecutive months with net savings into pots (Monthly Summary).
 - `TopSpends.swift`: `topSpends` groups a month's spends by note for "Biggest spends" in the Monthly Summary.
+- `SpendTrends.swift`: `spendTrends` compares each top spend with the same note the month before (Monthly Summary).
+- `BestSavingMonth.swift`: `bestSavingMonth` finds the month a pot gained the most (pot detail).
 - `TopUpReminderSchedule.swift`: the day-of-month and time for the optional monthly top-up reminder (scheduled by `Features/Settings/TopUpReminder.swift`).
 - `PotDeadline.swift`: months left until a pot's target date and the monthly amount needed to get there.
 - `PotHistory.swift`: one pot's transactions with the change and running balance after each (pot detail screen).

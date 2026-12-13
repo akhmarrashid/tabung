@@ -234,15 +234,24 @@ struct MonthlySummaryView: View {
 
     @ViewBuilder
     private func topSpends(for month: Date) -> some View {
-        let groups = MoneyCalculator.topSpends(transactions, inMonthOf: month, limit: topSpendCount)
-        if !groups.isEmpty {
+        let trends = MoneyCalculator.spendTrends(transactions, inMonthOf: month, limit: topSpendCount)
+        if !trends.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Biggest spends").font(.caption).foregroundStyle(.secondary)
-                ForEach(groups, id: \.note) { group in
+                ForEach(trends, id: \.group.note) { trend in
+                    let group = trend.group
                     HStack {
                         Text(group.count > 1 ? "\(label(for: group)) ×\(group.count)" : label(for: group))
                             .lineLimit(1)
                         Spacer()
+                        if trend.hasPrevious, trend.change != 0 {
+                            Image(systemName: trend.change > 0 ? "arrow.up" : "arrow.down")
+                                .font(.caption2)
+                                .foregroundStyle(trend.change > 0 ? Color.red : Color.green)
+                                .accessibilityLabel(trend.change > 0
+                                    ? "\(Money.format(trend.change)) more than last month"
+                                    : "\(Money.format(-trend.change)) less than last month")
+                        }
                         Text(Money.format(group.total)).monospacedDigit()
                     }
                     .font(.subheadline)
