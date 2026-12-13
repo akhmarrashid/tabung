@@ -177,6 +177,11 @@ struct MonthlySummaryView: View {
                      : "\(Money.format(usage.remaining)) left of the \(Money.format(budget)) budget")
                     .font(.caption)
                     .foregroundStyle(usage.isOver ? Color.red : Color.secondary)
+                if let allowance = usage.dailyAllowance(forMonthOf: summary.month, asOf: .now) {
+                    Text("About \(Money.format(allowance.perDay)) a day for the next \(allowance.daysLeft) \(allowance.daysLeft == 1 ? "day" : "days")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             .accessibilityElement(children: .combine)
         }
