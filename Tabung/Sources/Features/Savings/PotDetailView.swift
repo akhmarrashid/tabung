@@ -58,6 +58,14 @@ struct PotDetailView: View {
                 }
             }
 
+            if let best = bestMonth {
+                Section {
+                    Label("Best month: \(best.month.formatted(.dateTime.month(.wide).year())), +\(Money.format(best.amount))", systemImage: "star.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             Section {
                 actions
             }
@@ -103,6 +111,13 @@ struct PotDetailView: View {
     private var projectedFinish: Date? {
         guard pot.targetDate == nil else { return nil }
         return pot.pace().projectedFinish(asOf: .now)
+    }
+
+    /// The month this pot gained the most.
+    private var bestMonth: BestSavingMonth? {
+        guard let account = pot.account else { return nil }
+        return MoneyCalculator.bestSavingMonth(
+            potId: pot.id, transactions: account.snapshot.transactions)
     }
 
     // MARK: - Actions
