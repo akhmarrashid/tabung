@@ -13,7 +13,7 @@ xcodebuild -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
 # Run unit tests (TabungTests: domain math, PotPace, PotDeadline, PotHistory, SplitSuggestion, DeadlineSplit, MonthlySummary,
-# TransactionFilter, FilterTotals, TransactionEditing, PotDeletion, PotRestoring, PotTransfer, PotSpending, AccountEditing, AccountReconciling, LedgerCheck, CSV)
+# TransactionFilter, FilterTotals, TransactionEditing, PotDeletion, PotRestoring, PotTransfer, PotSpending, AccountEditing, AccountReconciling, LedgerCheck, CSV, Backup)
 xcodebuild test -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
@@ -77,6 +77,8 @@ The codebase has a strict two-layer split:
 **Matching the bank:** Goes through `Sources/Models/AccountReconciling.swift`. The difference between Tabung's balance and the bank's is added as one "Balance adjustment" transaction (a deposit to Unallocated, or a spend from it). A spend bigger than Unallocated is refused. Never set a balance directly.
 
 **Spending from a pot:** Goes through `Sources/Models/PotSpending.swift`, which saves a `takeFromPot` and a `spend` of the same amount together, so spending still comes from Unallocated. `EntryKind.spendFromPot` is a form-only shortcut for it; there is no stored kind. Moving money between two pots works the same way through `PotTransfer`.
+
+**Backup & restore:** `Sources/Models/Backup.swift` copies every account, pot, transaction and allocation to a JSON `BackupFile` (amounts as decimal strings, never numbers) and puts it back. `Backup.read` checks a file (format, version, readable amounts, unique ids, known pots) without touching the app; `Backup.restore` re-checks it, deletes everything and rebuilds from the file. It does not require balanced books, so damaged data can still be restored and then audited with Check my data. Fields added to the backup types later must be optional. UI: `Features/Settings/BackupControls.swift` (Settings → Data). App settings such as the budget are not included.
 
 **App lock:** Optional Face ID / Touch ID / passcode lock in `Sources/Features/Settings/AppLock.swift`, toggled in Settings (`@AppStorage("appLockEnabled")`) and enforced by `RootTabView` on launch and on return from the background. The Face ID usage string is `INFOPLIST_KEY_NSFaceIDUsageDescription` in `project.yml`; removing it makes Face ID crash the app.
 

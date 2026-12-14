@@ -14,12 +14,18 @@ enum SeedData {
     /// Deleting every type (not just accounts) also cleans up any copies
     /// left behind by that old bug.
     static func reset(_ context: ModelContext) throws {
+        try deleteEverything(in: context)
+        insert(into: context)
+        try context.save()
+    }
+
+    /// Marks every account, pot, transaction and allocation for deletion.
+    /// The caller saves.
+    static func deleteEverything(in context: ModelContext) throws {
         try deleteAll(Allocation.self, in: context)
         try deleteAll(Transaction.self, in: context)
         try deleteAll(Pot.self, in: context)
         try deleteAll(Account.self, in: context)
-        insert(into: context)
-        try context.save()
     }
 
     private static func deleteAll<T: PersistentModel>(_ type: T.Type, in context: ModelContext) throws {
