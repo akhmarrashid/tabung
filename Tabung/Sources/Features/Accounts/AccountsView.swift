@@ -12,6 +12,12 @@ struct AccountsView: View {
     @State private var activeEntry: EntryKind?
     @State private var entryAccountID: UUID?
 
+    @AppStorage(Money.hideBalancesKey) private var hideBalances = false
+
+    private func money(_ value: Decimal) -> String {
+        Money.display(value, hidden: hideBalances)
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -109,14 +115,14 @@ struct AccountsView: View {
                     Text(account.name).font(.subheadline.weight(.semibold))
                 }
                 Spacer()
-                Text(Money.format(account.balance))
+                Text(money(account.balance))
                     .font(.headline)
                     .monospacedDigit()
             }
             HStack(spacing: 12) {
                 Label("\(account.activePots.count) pots", systemImage: "tray.full.fill")
                 Spacer()
-                Text("Unallocated \(Money.format(account.unallocated))")
+                Text("Unallocated \(money(account.unallocated))")
                     .foregroundStyle(.secondary)
             }
             .font(.caption)
@@ -145,7 +151,7 @@ struct AccountsView: View {
             Spacer()
             ProgressRing(progress: pot.targetProgress, color: pot.themeColor, lineWidth: 5)
                 .frame(width: 26, height: 26)
-            Text(Money.format(pot.currentAmount))
+            Text(money(pot.currentAmount))
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
         }
@@ -159,7 +165,7 @@ struct AccountsView: View {
             HStack {
                 Text("Unallocated").foregroundStyle(.secondary)
                 Spacer()
-                Text(Money.format(account.unallocated))
+                Text(money(account.unallocated))
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)

@@ -4,6 +4,15 @@ import SwiftUI
 /// money-in / money-out colouring and a per-kind icon.
 struct TransactionRow: View {
     let transaction: Transaction
+    @AppStorage(Money.hideBalancesKey) private var hideBalances = false
+
+    private func money(_ value: Decimal) -> String {
+        Money.display(value, hidden: hideBalances)
+    }
+
+    private func plainMoney(_ value: Decimal) -> String {
+        hideBalances ? Money.hiddenPlaceholder : Money.plain(value)
+    }
 
     var body: some View {
         HStack(spacing: 14) {
@@ -37,7 +46,7 @@ struct TransactionRow: View {
     /// Spoken form of the row; the visual "+" / "−" signs and arrows are
     /// replaced with words so VoiceOver doesn't read them as symbols.
     private var spokenSummary: String {
-        let amount = Money.format(transaction.amount)
+        let amount = money(transaction.amount)
         let verb: String
         switch transaction.kind {
         case .addMoney: verb = "Added \(amount)"
@@ -85,14 +94,14 @@ struct TransactionRow: View {
         case .addMoney:
             let parts = transaction.allocations.compactMap { allocation -> String? in
                 guard let pot = allocation.pot else { return nil }
-                return "\(pot.name) +\(Money.plain(allocation.amount))"
+                return "\(pot.name) +\(plainMoney(allocation.amount))"
             }
             let allocatedSum = transaction.allocations.reduce(Decimal.zero) { $0 + $1.amount }
             var text = parts.joined(separator: "  ·  ")
             if transaction.amount > allocatedSum {
                 let unallocated = transaction.amount - allocatedSum
                 if !text.isEmpty { text += "  ·  " }
-                text += "Unallocated +\(Money.plain(unallocated))"
+                text += "Unallocated +\(plainMoney(unallocated))"
             }
             return text.isEmpty ? "All to Unallocated" : text
         case .spend:
@@ -106,9 +115,9 @@ struct TransactionRow: View {
 
     private var amountText: String {
         switch transaction.kind {
-        case .addMoney: "+\(Money.format(transaction.amount))"
-        case .spend: "−\(Money.format(transaction.amount))"
-        case .takeFromPot, .moveToPot: Money.format(transaction.amount)
+        case .addMoney: "+\(money(transaction.amount))"
+        case .spend: "−\(money(transaction.amount))"
+        case .takeFromPot, .moveToPot: money(transaction.amount)
         }
     }
 
