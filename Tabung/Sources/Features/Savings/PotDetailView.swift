@@ -13,6 +13,12 @@ struct PotDetailView: View {
     @State private var showingTransfer = false
     @State private var editingTransaction: Transaction?
 
+    @AppStorage(Money.hideBalancesKey) private var hideBalances = false
+
+    private func money(_ value: Decimal) -> String {
+        Money.display(value, hidden: hideBalances)
+    }
+
     var body: some View {
         Group {
             // The pot can be deleted from the Accounts tab while this screen
@@ -43,7 +49,7 @@ struct PotDetailView: View {
 
             if pot.isComplete {
                 Section {
-                    Label("Goal reached! \(pot.name) has hit its \(Money.format(pot.targetAmount)) target.", systemImage: "trophy.fill")
+                    Label("Goal reached! \(pot.name) has hit its \(money(pot.targetAmount)) target.", systemImage: "trophy.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.green)
                         .accessibilityElement(children: .combine)
@@ -60,7 +66,7 @@ struct PotDetailView: View {
 
             if let best = bestMonth {
                 Section {
-                    Label("Best month: \(best.month.formatted(.dateTime.month(.wide).year())), +\(Money.format(best.amount))", systemImage: "star.fill")
+                    Label("Best month: \(best.month.formatted(.dateTime.month(.wide).year())), +\(money(best.amount))", systemImage: "star.fill")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -135,7 +141,7 @@ struct PotDetailView: View {
             Button {
                 activeEntry = .moveToPot
             } label: {
-                Label("Top up to goal (\(Money.format(pot.suggestedTopUp)))", systemImage: "target")
+                Label("Top up to goal (\(money(pot.suggestedTopUp)))", systemImage: "target")
             }
         }
 
@@ -195,7 +201,7 @@ struct PotDetailView: View {
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(row.entry.change < 0 ? Color.red : Color.green)
-                Text("Balance \(Money.format(row.entry.balanceAfter))")
+                Text("Balance \(money(row.entry.balanceAfter))")
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -216,6 +222,6 @@ struct PotDetailView: View {
 
     /// "+RM 400.00" / "−RM 300.00".
     private func signed(_ amount: Decimal) -> String {
-        amount < 0 ? "−" + Money.format(-amount) : "+" + Money.format(amount)
+        amount < 0 ? "−" + money(-amount) : "+" + money(amount)
     }
 }
