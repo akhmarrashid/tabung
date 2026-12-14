@@ -55,6 +55,9 @@ struct TransactionsView: View {
                     }
                 } else {
                     List {
+                        if filter.isActive {
+                            totalsSection
+                        }
                         ForEach(sections) { section in
                             Section {
                                 ForEach(section.items) { transaction in
@@ -105,6 +108,29 @@ struct TransactionsView: View {
             } message: {
                 Text(deleteError ?? "")
             }
+        }
+    }
+
+    /// Totals for what the search and filters currently show, so "how much
+    /// did I spend on coffee last month?" is answered at the top of the list.
+    private var totalsSection: some View {
+        let totals = MoneyCalculator.filterTotals(filteredTransactions.map(\.snapshot))
+        return Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(totals.count) \(totals.count == 1 ? "transaction" : "transactions")")
+                    .font(.subheadline.weight(.semibold))
+                if totals.moneyIn > 0 {
+                    LabeledContent("Money in", value: Money.format(totals.moneyIn))
+                        .foregroundStyle(.green)
+                }
+                if totals.spent > 0 {
+                    LabeledContent("Spent", value: Money.format(totals.spent))
+                        .foregroundStyle(.red)
+                }
+            }
+            .font(.subheadline)
+            .monospacedDigit()
+            .accessibilityElement(children: .combine)
         }
     }
 

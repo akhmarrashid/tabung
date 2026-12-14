@@ -13,7 +13,7 @@ xcodebuild -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 
 # Run unit tests (TabungTests: domain math, PotPace, PotDeadline, PotHistory, SplitSuggestion, DeadlineSplit, MonthlySummary,
-# TransactionFilter, TransactionEditing, PotDeletion, PotRestoring, PotTransfer, PotSpending, AccountEditing, AccountReconciling, LedgerCheck, CSV)
+# TransactionFilter, FilterTotals, TransactionEditing, PotDeletion, PotRestoring, PotTransfer, PotSpending, AccountEditing, AccountReconciling, LedgerCheck, CSV)
 xcodebuild test -project Tabung.xcodeproj -scheme Tabung \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
@@ -39,6 +39,7 @@ The codebase has a strict two-layer split:
 - `Models.swift`: Value-type snapshots (`AccountSnapshot`, `PotSnapshot`, `TransactionSnapshot`, `AllocationItem`) used exclusively by the calculator. No SwiftData or SwiftUI imports.
 - `MoneyCalculator.swift`: All balance math: `potBalance`, `accountBalance`, `unallocatedBalance`, `totalAllocated`, `potPace` (money to go, recent monthly rate, months to target), plus `violations` / `newViolations` for checking edits. This is intentionally portable for a future Android/KMP port.
 - `TransactionFilter.swift`: kind / pot / text-and-amount search used by the Transactions list.
+- `FilterTotals.swift`: `filterTotals` adds up the transactions a filter shows (count, money in, spent) for the totals row at the top of the Transactions list.
 - `MonthlySummary.swift`: per-month money in, spent and net saved into pots (Monthly Summary sheet), plus `topUpAmount`.
 - `MonthlyAverages.swift`: `monthlyAverages` gives the average month (money in, spent, into pots) over up to three complete months (Monthly Summary).
 - `SpendingChange.swift`: `spendingChange` compares a month's spending with the month before (Monthly Summary).
