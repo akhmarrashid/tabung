@@ -4,6 +4,7 @@ import SwiftData
 /// Home screen: overall savings progress, then one section per account
 /// showing each pot with its progress ring, plus the Unallocated amount.
 struct SavingsHomeView: View {
+    @Environment(\.modelContext) private var context
     @Query(sort: \Account.createdAt) private var accounts: [Account]
     @AppStorage(Money.hideBalancesKey) private var hideBalances = false
     @AppStorage(Money.lowBalanceThresholdKey) private var lowBalanceText = ""
@@ -12,6 +13,8 @@ struct SavingsHomeView: View {
     @State private var entryPotID: UUID?
     @State private var entryAmount: Decimal?
     @State private var transferRequest: TransferRequest?
+    @State private var fundingAccount: Account?
+    @State private var fundingError: String?
 
     /// Which account (and starting pot) the Move Between Pots sheet opens for.
     private struct TransferRequest: Identifiable {
@@ -92,6 +95,12 @@ struct SavingsHomeView: View {
                                     }
                                 }
                                 unallocatedRow(for: account)
+                                if !PotFunding.plan(for: account).isEmpty {
+                                    Button { fundingAccount = account } label: {
+                                        Label("Fund pots with target dates", systemImage: "calendar.badge.plus")
+                                            .font(.subheadline)
+                                    }
+                                }
                             } header: {
                                 accountHeader(for: account)
                             }
@@ -114,6 +123,27 @@ struct SavingsHomeView: View {
                 ToolbarItem(placement: .primaryAction) {
                     addMenu
                 }
+            }
+            .confirmationDialog(
+                fundingTitle,
+                isPresented: Binding(
+                    get: { fundingAccount != nil },
+                    set: { if !$0 { fundingAccount = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Move money into pots") { fundPots() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(fundingMessage)
+            }
+            .alert("Can't fund pots", isPresented: Binding(
+                get: { fundingError != nil },
+                set: { if !$0 { fundingError = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(fundingError ?? "")
             }
             .sheet(item: $transferRequest) { request in
                 PotTransferView(account: request.account, sourcePotID: request.sourcePotID)
@@ -150,6 +180,26 @@ struct SavingsHomeView: View {
             }
         } label: {
             Label("Add", systemImage: "plus")
+        }
+    }
+
+    private var fundingTitle: String { "Fund pots with target dates?" }
+
+    /// Lists what each pot would get from Unallocated.
+    private var fundingMessage: String {
+        guard let account = fundingAccount else { return "" }
+        return PotFunding.plan(for: account)
+            .map { "\($0.pot.name): \(money($0.amount))" }
+            .joined(separator: "\n")
+    }
+
+    private func fundPots() {
+        guard let account = fundingAccount else { return }
+        fundingAccount = nil
+        do {
+            try PotFunding.fund(account, in: context)
+        } catch {
+            fundingError = error.localizedDescription
         }
     }
 
