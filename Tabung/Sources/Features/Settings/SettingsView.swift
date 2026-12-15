@@ -107,6 +107,8 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
 
+                    BackupControls()
+
                     Button("Reset to demo data", role: .destructive) {
                         showingResetConfirmation = true
                     }
