@@ -39,6 +39,12 @@ struct PotRow: View {
                             .foregroundStyle(pot.isOverdue ? Color.red : Color.secondary)
                             .monospacedDigit()
                     }
+                    if let behindText {
+                        Label(behindText, systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.orange)
+                            .monospacedDigit()
+                    }
                 }
             }
 
@@ -73,6 +79,7 @@ struct PotRow: View {
             parts.append("\(Int(pot.targetProgress * 100)) percent of \(money(pot.targetAmount)) target")
             parts.append(paceText)
             if let deadlineText { parts.append(deadlineText) }
+            if let behindText { parts.append(behindText) }
         }
         return parts.joined(separator: ", ")
     }
@@ -84,6 +91,18 @@ struct PotRow: View {
         if pot.isOverdue { return "Deadline passed (\(when))" }
         guard let monthly = pot.requiredMonthly() else { return nil }
         return "Need \(money(monthly))/mo by \(when)"
+    }
+
+    /// e.g. "Behind by RM 200.00/mo": the pot has a target date and has been
+    /// gaining less each month than it needs to finish in time.
+    private var behindText: String? {
+        guard !pot.isComplete, !pot.isOverdue,
+              let gap = MoneyCalculator.monthlyShortfall(
+                requiredMonthly: pot.requiredMonthly(),
+                recentMonthly: pot.pace().monthlyRate
+              )
+        else { return nil }
+        return "Behind by \(money(gap))/mo"
     }
 
     /// e.g. "RM 47,900.00 to go · ~24 mo at RM 2,000.00/mo".

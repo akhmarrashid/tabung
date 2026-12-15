@@ -58,6 +58,7 @@ The codebase has a strict two-layer split:
 - `NoteSuggestions.swift`: `noteSuggestions` ranks past spend notes for the tap-to-fill chips on the spend form.
 - `LedgerCheck.swift`: `ledgerIssues` audits an account's history (negative balances, over-allocated deposits, bad amounts, unknown pots); shown in Settings → Check my data.
 - `SpendingBudget.swift`: `budgetUsage` compares a month's spending with the optional monthly budget set in Settings (Monthly Summary); `dailyAllowance` turns what is left into an amount per day for the rest of the current month.
+- `BehindSchedule.swift`: `monthlyShortfall` is how much more per month a pot with a target date needs than it has recently gained ("Behind by" on the pot row).
 - `Reconciliation.swift`: `balanceAdjustment` works out the deposit or spend that makes Tabung's balance match the bank's.
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:
@@ -77,6 +78,8 @@ The codebase has a strict two-layer split:
 **Matching the bank:** Goes through `Sources/Models/AccountReconciling.swift`. The difference between Tabung's balance and the bank's is added as one "Balance adjustment" transaction (a deposit to Unallocated, or a spend from it). A spend bigger than Unallocated is refused. Never set a balance directly.
 
 **Spending from a pot:** Goes through `Sources/Models/PotSpending.swift`, which saves a `takeFromPot` and a `spend` of the same amount together, so spending still comes from Unallocated. `EntryKind.spendFromPot` is a form-only shortcut for it; there is no stored kind. Moving money between two pots works the same way through `PotTransfer`.
+
+**Funding deadline pots:** `Sources/Models/PotFunding.swift` moves Unallocated money into every pot with a target date (each its monthly need, via `deadlineSplit`) as ordinary `moveToPot` transactions, saved together (home screen → "Fund pots with target dates").
 
 **Backup & restore:** `Sources/Models/Backup.swift` copies every account, pot, transaction and allocation to a JSON `BackupFile` (amounts as decimal strings, never numbers) and puts it back. `Backup.read` checks a file (format, version, readable amounts, unique ids, known pots) without touching the app; `Backup.restore` re-checks it, deletes everything and rebuilds from the file. It does not require balanced books, so damaged data can still be restored and then audited with Check my data. Fields added to the backup types later must be optional. UI: `Features/Settings/BackupControls.swift` (Settings → Data). App settings such as the budget are not included.
 
