@@ -59,6 +59,7 @@ The codebase has a strict two-layer split:
 - `LedgerCheck.swift`: `ledgerIssues` audits an account's history (negative balances, over-allocated deposits, bad amounts, unknown pots); shown in Settings → Check my data.
 - `SpendingBudget.swift`: `budgetUsage` compares a month's spending with the optional monthly budget set in Settings (Monthly Summary); `dailyAllowance` turns what is left into an amount per day for the rest of the current month.
 - `BehindSchedule.swift`: `monthlyShortfall` is how much more per month a pot with a target date needs than it has recently gained ("Behind by" on the pot row).
+- `PotExcess.swift`: `excessAmount` is how much a pot holds above its target; pot detail offers "Release extra" (an ordinary move out of the pot, pre-filled).
 - `Reconciliation.swift`: `balanceAdjustment` works out the deposit or spend that makes Tabung's balance match the bank's.
 
 **Persistence layer** (`Sources/Models/`) — SwiftData `@Model` classes:

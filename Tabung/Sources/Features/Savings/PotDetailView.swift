@@ -11,6 +11,9 @@ struct PotDetailView: View {
 
     @State private var activeEntry: EntryKind?
     @State private var showingTransfer = false
+    /// True while Move Out of Pot is open from "Release extra", so it opens
+    /// with the extra amount filled in.
+    @State private var releasingExcess = false
     @State private var editingTransaction: Transaction?
 
     @AppStorage(Money.hideBalancesKey) private var hideBalances = false
@@ -53,6 +56,11 @@ struct PotDetailView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.green)
                         .accessibilityElement(children: .combine)
+                    if pot.excessAmount > 0 {
+                        Label("\(money(pot.excessAmount)) over target", systemImage: "arrow.up.right.circle")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
 
@@ -94,12 +102,12 @@ struct PotDetailView: View {
             }
         }
         .navigationTitle(pot.name)
-        .sheet(item: $activeEntry) { kind in
+        .sheet(item: $activeEntry, onDismiss: { releasingExcess = false }) { kind in
             TransactionEntryView(
                 kind: kind,
                 preselectedAccountID: pot.account?.id,
                 preselectedPotID: pot.id,
-                suggestedAmount: kind == .moveToPot ? pot.suggestedTopUp : nil
+                suggestedAmount: suggestedAmount(for: kind)
             )
         }
         .sheet(isPresented: $showingTransfer) {
@@ -110,6 +118,13 @@ struct PotDetailView: View {
         .sheet(item: $editingTransaction) { transaction in
             TransactionEntryView(editing: transaction)
         }
+    }
+
+    /// What to pre-fill in the entry sheet for `kind`.
+    private func suggestedAmount(for kind: EntryKind) -> Decimal? {
+        if kind == .moveToPot { return pot.suggestedTopUp }
+        if kind == .takeFromPot && releasingExcess { return pot.excessAmount }
+        return nil
     }
 
     /// When the pot should hit its target at its recent pace. Only for pots
@@ -152,7 +167,17 @@ struct PotDetailView: View {
         }
         .disabled((pot.account?.unallocated ?? 0) <= 0)
 
+        if pot.excessAmount > 0 {
+            Button {
+                releasingExcess = true
+                activeEntry = .takeFromPot
+            } label: {
+                Label("Release extra (\(money(pot.excessAmount)))", systemImage: "arrow.uturn.left.circle")
+            }
+        }
+
         Button {
+            releasingExcess = false
             activeEntry = .takeFromPot
         } label: {
             Label("Move out to Unallocated", systemImage: "arrow.left.circle")
