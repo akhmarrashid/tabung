@@ -76,6 +76,11 @@ extension Pot {
         )
     }
 
+    /// Money held above the target; zero if the pot is under it or has none.
+    var excessAmount: Decimal {
+        MoneyCalculator.excessAmount(target: targetAmount, balance: currentAmount)
+    }
+
     /// Amount to save per month to hit the target by `targetDate`.
     /// `nil` with no deadline, nothing left to save, or a passed deadline.
     func requiredMonthly(asOf now: Date = .now) -> Decimal? {
