@@ -120,7 +120,7 @@ struct AccountsView: View {
                     .monospacedDigit()
             }
             HStack(spacing: 12) {
-                Label("\(account.activePots.count) pots", systemImage: "tray.full.fill")
+                Label(potCountText(for: account), systemImage: "tray.full.fill")
                 Spacer()
                 Text("Unallocated \(money(account.unallocated))")
                     .foregroundStyle(.secondary)
@@ -128,6 +128,24 @@ struct AccountsView: View {
             .font(.caption)
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(account.name)
+        .accessibilityValue(spokenSummary(of: account))
+    }
+
+    private func spokenSummary(of account: Account) -> String {
+        var parts: [String] = []
+        if !account.bankName.isEmpty { parts.append(account.bankName) }
+        parts.append("balance " + money(account.balance))
+        parts.append(potCountText(for: account))
+        parts.append(money(account.unallocated) + " unallocated")
+        return parts.joined(separator: ", ")
+    }
+
+    /// "1 pot" or "3 pots", never "1 pots".
+    private func potCountText(for account: Account) -> String {
+        let count = account.activePots.count
+        return "\(count) \(count == 1 ? "pot" : "pots")"
     }
 
     private func potRow(_ pot: Pot) -> some View {
@@ -138,6 +156,15 @@ struct AccountsView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(pot.name)
+        .accessibilityValue(
+            pot.targetAmount > 0
+                ? "\(money(pot.currentAmount)) saved, \(Int(pot.targetProgress * 100)) percent of target"
+                : "\(money(pot.currentAmount)) saved"
+        )
+        .accessibilityHint("Edits this pot")
+        .accessibilityAddTraits(.isButton)
     }
 
     private func potRowContent(_ pot: Pot) -> some View {
@@ -172,5 +199,10 @@ struct AccountsView: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Unallocated")
+        .accessibilityValue(money(account.unallocated))
+        .accessibilityHint("Adds money to Unallocated")
+        .accessibilityAddTraits(.isButton)
     }
 }
