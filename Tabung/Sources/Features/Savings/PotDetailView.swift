@@ -80,6 +80,12 @@ struct PotDetailView: View {
                 }
             }
 
+            if monthlyGains.contains(where: { $0.amount != 0 }) {
+                Section("Last 6 months") {
+                    gainsChart
+                }
+            }
+
             Section {
                 actions
             }
@@ -139,6 +145,45 @@ struct PotDetailView: View {
         guard let account = pot.account else { return nil }
         return MoneyCalculator.bestSavingMonth(
             potId: pot.id, transactions: account.snapshot.transactions)
+    }
+
+    /// Net change of this pot in each of the last six months, oldest first.
+    private var monthlyGains: [PotMonthlyGain] {
+        guard let account = pot.account else { return [] }
+        return MoneyCalculator.potMonthlyGains(
+            potId: pot.id, transactions: account.snapshot.transactions, asOf: .now)
+    }
+
+    /// One bar per month: green up for a gain, red down for a net loss.
+    private var gainsChart: some View {
+        let gains = monthlyGains
+        let largest = gains.map { abs($0.amount) }.max() ?? 0
+        let barHeight: CGFloat = 60
+        return HStack(alignment: .bottom, spacing: 8) {
+            ForEach(gains, id: \.month) { gain in
+                let fraction = largest > 0 ? NSDecimalNumber(decimal: abs(gain.amount) / largest).doubleValue : 0
+                VStack(spacing: 4) {
+                    Text(hideBalances ? "•" : Money.plain(gain.amount))
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(gain.amount < 0 ? Color.red : Color.green)
+                        .frame(height: max(gain.amount == 0 ? 2 : 4, barHeight * fraction))
+                        .frame(maxHeight: barHeight, alignment: .bottom)
+                    Text(gain.month.formatted(.dateTime.month(.abbreviated)))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(gain.month.formatted(.dateTime.month(.wide).year()))
+                .accessibilityValue(gain.amount < 0 ? "down \(money(-gain.amount))" : "up \(money(gain.amount))")
+            }
+        }
+        .padding(.vertical, 4)
     }
 
     // MARK: - Actions
