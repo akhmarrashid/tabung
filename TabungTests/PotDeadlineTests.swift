@@ -51,4 +51,21 @@ final class PotDeadlineTests: XCTestCase {
         XCTAssertNil(MoneyCalculator.requiredMonthly(
             remaining: d("500"), deadline: date(2026, 1, 15), asOf: date(2026, 6, 15), calendar: calendar))
     }
+
+    func testDaysUntil() {
+        XCTAssertEqual(MoneyCalculator.daysUntil(date(2026, 6, 20), asOf: date(2026, 6, 15), calendar: calendar), 5)
+        XCTAssertEqual(MoneyCalculator.daysUntil(date(2026, 7, 1), asOf: date(2026, 6, 30), calendar: calendar), 1)
+    }
+
+    func testDaysUntilNilWhenTodayOrPast() {
+        XCTAssertNil(MoneyCalculator.daysUntil(date(2026, 6, 15), asOf: date(2026, 6, 15), calendar: calendar))
+        XCTAssertNil(MoneyCalculator.daysUntil(date(2026, 6, 1), asOf: date(2026, 6, 15), calendar: calendar))
+    }
+
+    func testDaysLeftIfSoonOnlyWithinThirtyDays() {
+        let now = date(2026, 6, 15)
+        XCTAssertEqual(MoneyCalculator.daysLeftIfSoon(date(2026, 7, 15), asOf: now, calendar: calendar), 30)
+        XCTAssertNil(MoneyCalculator.daysLeftIfSoon(date(2026, 7, 16), asOf: now, calendar: calendar))
+        XCTAssertNil(MoneyCalculator.daysLeftIfSoon(date(2026, 6, 10), asOf: now, calendar: calendar))
+    }
 }

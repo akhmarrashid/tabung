@@ -36,4 +36,31 @@ extension MoneyCalculator {
         else { return nil }
         return (remaining / Decimal(months)).rounded(scale: 2, mode: .up)
     }
+
+    /// Whole days from `now` to `deadline`. `nil` when the deadline is
+    /// today or already past, matching `monthsUntil`.
+    static func daysUntil(
+        _ deadline: Date,
+        asOf now: Date,
+        calendar: Calendar = .current
+    ) -> Int? {
+        let start = calendar.startOfDay(for: now)
+        let end = calendar.startOfDay(for: deadline)
+        guard end > start else { return nil }
+        return calendar.dateComponents([.day], from: start, to: end).day
+    }
+
+    /// Days left, only when the deadline is within `withinDays` (default 30),
+    /// so the pot row shows a countdown just when it is close.
+    static func daysLeftIfSoon(
+        _ deadline: Date,
+        asOf now: Date,
+        withinDays: Int = 30,
+        calendar: Calendar = .current
+    ) -> Int? {
+        guard let days = daysUntil(deadline, asOf: now, calendar: calendar),
+              days <= withinDays
+        else { return nil }
+        return days
+    }
 }
