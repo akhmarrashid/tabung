@@ -90,7 +90,11 @@ struct PotRow: View {
         let when = targetDate.formatted(.dateTime.month(.abbreviated).year())
         if pot.isOverdue { return "Deadline passed (\(when))" }
         guard let monthly = pot.requiredMonthly() else { return nil }
-        return "Need \(money(monthly))/mo by \(when)"
+        var text = "Need \(money(monthly))/mo by \(when)"
+        if let days = MoneyCalculator.daysLeftIfSoon(targetDate, asOf: .now) {
+            text += " · \(days) \(days == 1 ? "day" : "days") left"
+        }
+        return text
     }
 
     /// e.g. "Behind by RM 200.00/mo": the pot has a target date and has been
