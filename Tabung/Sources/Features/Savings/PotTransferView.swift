@@ -45,7 +45,7 @@ struct PotTransferView: View {
                             .foregroundStyle(.secondary)
                         TextField("0.00", text: $amountText)
                             .keyboardType(.decimalPad)
-                            .font(.system(size: 28, weight: .semibold, design: .rounded))
+                            .font(.system(.title, design: .rounded, weight: .semibold))
                             .multilineTextAlignment(.trailing)
                     }
                     .padding(.vertical, 4)
