@@ -25,6 +25,10 @@ struct MonthlySummaryView: View {
         MoneyCalculator.monthlyAverages(summaries, asOf: .now)
     }
 
+    private var yearSummary: YearSummary? {
+        MoneyCalculator.yearSummary(summaries, forYearOf: .now)
+    }
+
     private var streakText: String {
         "Saving into pots: \(streak) \(streak == 1 ? "month" : "months") in a row"
     }
@@ -45,6 +49,23 @@ struct MonthlySummaryView: View {
                                 Label(streakText, systemImage: "flame.fill")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.orange)
+                            }
+                        }
+
+                        if let year = yearSummary {
+                            Section {
+                                HStack(alignment: .top) {
+                                    figure("Money in", year.moneyIn)
+                                    Spacer()
+                                    figure("Spent", year.spent)
+                                    Spacer()
+                                    figure("Into pots", year.savedToPots, signed: true)
+                                }
+                                .accessibilityElement(children: .combine)
+                            } header: {
+                                Text("\(String(year.year)) so far")
+                            } footer: {
+                                Text("Over \(year.activeMonths) \(year.activeMonths == 1 ? "month" : "months") with activity this year.")
                             }
                         }
 
