@@ -234,7 +234,7 @@ struct SavingsHomeView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Text(money(totalSaved))
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(.system(.title, design: .rounded, weight: .bold))
                         .monospacedDigit()
                     Text("of \(money(totalTarget)) target")
                         .font(.caption)
@@ -253,6 +253,7 @@ struct SavingsHomeView: View {
         HStack(spacing: 8) {
             Image(systemName: account.icon)
                 .foregroundStyle(Color(hex: account.colorHex))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(account.name).font(.headline)
                 Text("\(account.bankName.isEmpty ? "Account" : account.bankName) · Balance \(money(account.balance))")
@@ -260,6 +261,8 @@ struct SavingsHomeView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     /// "Available to spend", plus how long it lasts once there is history.
@@ -305,5 +308,17 @@ struct SavingsHomeView: View {
             .padding(.vertical, 3)
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Unallocated")
+        .accessibilityValue(unallocatedSpokenValue(for: account))
+        .accessibilityHint("Adds money to Unallocated")
+    }
+
+    /// One VoiceOver sentence for the Unallocated row: amount, caption and
+    /// the low-balance warning.
+    private func unallocatedSpokenValue(for account: Account) -> String {
+        var parts = [money(account.unallocated), unallocatedCaption(for: account)]
+        if isLow(account) { parts.append("running low") }
+        return parts.joined(separator: ", ")
     }
 }
